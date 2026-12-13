@@ -1,0 +1,6 @@
+Use App.tsx and add this { path: "/", element: <Landing /> }
+Use AppLayout.tsx and add this { name: "Meddy Buddy", href: "/meddybuddy", icon: Heart },
+
+
+// For 3JS
+npm install three @react-three/fiber @react-three/drei lucide-react framer-motion --legacy-peer-deps

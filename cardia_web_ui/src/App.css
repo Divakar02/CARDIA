@@ -1,0 +1,347 @@
+/*
+ * CARDIA Medical UI - App.css
+ * Application-level styles and layout definitions
+ */
+
+/* Root container for the entire application */
+#root {
+  width: 100%;
+  min-height: 100vh;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  text-align: left;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Modern logo styling for medical branding */
+.logo {
+  height: 4.5rem;
+  padding: 1rem;
+  will-change: filter, transform;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.1));
+  position: relative;
+}
+
+.logo:hover {
+  filter: drop-shadow(0 0 2.5em hsl(var(--primary) / 0.4));
+  transform: scale(1.05) translateY(-2px);
+}
+
+.logo.react {
+  position: relative;
+  overflow: hidden;
+}
+
+.logo.react::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, 
+    transparent 30%, 
+    hsl(var(--primary) / 0.1) 50%, 
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+}
+
+.logo.react:hover::before {
+  opacity: 1;
+  animation: shimmer 3s infinite;
+}
+
+.logo.react:hover {
+  filter: drop-shadow(0 0 3em hsl(var(--primary) / 0.6));
+}
+
+/* Enhanced card styling for medical interfaces */
+.card {
+  padding: 2rem;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) + 0.25rem);
+  box-shadow: var(--shadow-card);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--gradient-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-elevated);
+  transform: translateY(-4px);
+  border-color: hsl(var(--primary) / 0.3);
+}
+
+.card:hover::before {
+  transform: scaleX(1);
+}
+
+/* Enhanced text styling for medical content */
+.read-the-docs {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.5;
+  max-width: 65ch;
+  margin: 0 auto;
+  padding: 1.5rem;
+  text-align: center;
+  position: relative;
+}
+
+.read-the-docs::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3rem;
+  height: 3px;
+  background: var(--gradient-primary);
+  border-radius: 3px;
+}
+
+/* Enhanced animations */
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg) scale(1);
+  }
+  to {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes logo-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.1));
+  }
+  50% {
+    filter: drop-shadow(0 0 20px hsl(var(--primary) / 0.3));
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%) skewX(-15deg);
+  }
+  100% {
+    transform: translateX(200%) skewX(-15deg);
+  }
+}
+
+/* Smooth animation for logo spin with reduced motion support */
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: 
+      logo-spin 25s linear infinite,
+      logo-pulse 4s ease-in-out infinite;
+    animation-delay: 0s, 1s;
+  }
+  
+  /* Subtle parallax effect for depth */
+  .card:hover {
+    animation: float 6s ease-in-out infinite;
+  }
+}
+
+/* Accessibility: Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  
+  .logo:hover {
+    transform: none;
+  }
+  
+  a:nth-of-type(2) .logo {
+    animation: none;
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .card {
+    border: 2px solid hsl(var(--foreground) / 0.9);
+  }
+  
+  .read-the-docs {
+    color: hsl(var(--foreground));
+    font-weight: 600;
+  }
+}
+
+/* Dark mode enhancements */
+@media (prefers-color-scheme: dark) {
+  .logo {
+    filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.3));
+  }
+  
+  .card {
+    background: hsl(var(--card) / 0.95);
+    border-color: hsl(var(--border) / 0.5);
+  }
+  
+  .card:hover {
+    background: hsl(var(--card));
+  }
+}
+
+/* Responsive design adjustments */
+@media (max-width: 768px) {
+  #root {
+    padding: 1rem;
+  }
+  
+  .logo {
+    height: 3.5rem;
+    padding: 0.75rem;
+  }
+  
+  .card {
+    padding: 1.5rem;
+  }
+  
+  .read-the-docs {
+    padding: 1rem;
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .logo {
+    height: 3rem;
+    padding: 0.5rem;
+  }
+  
+  .card {
+    padding: 1.25rem;
+    border-radius: var(--radius);
+  }
+}
+
+/* Print styles for medical reports */
+@media print {
+  #root {
+    padding: 0;
+    max-width: 100%;
+  }
+  
+  .logo,
+  .card:hover {
+    filter: none;
+    transform: none;
+  }
+  
+  .card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #e5e7eb;
+  }
+  
+  .read-the-docs {
+    color: #000;
+    border-top: 1px solid #e5e7eb;
+  }
+}
+
+/* Utility classes for medical UI */
+.medical-fade-in {
+  animation: fadeIn 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.medical-slide-up {
+  animation: slideUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Loading states */
+.loading-shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--muted)) 25%,
+    hsl(var(--muted) / 0.7) 50%,
+    hsl(var(--muted)) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s linear infinite;
+}
+
+/* Medical data visualization helpers */
+.data-point {
+  position: relative;
+}
+
+.data-point::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--gradient-primary);
+  transform: scaleX(0);
+  transition: transform 0.3s ease;
+}
+
+.data-point:hover::after {
+  transform: scaleX(1);
+}
+
+/* Emergency/critical state */
+.critical-pulse {
+  animation: pulse-glow 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* Custom scrollbar for medical data panels */
+.medical-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--primary) / 0.3) hsl(var(--muted));
+}
+
+.medical-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.medical-scrollbar::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+  border-radius: 4px;
+}
+
+.medical-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.5);
+  border-radius: 4px;
+}
+
+.medical-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.7);
+}

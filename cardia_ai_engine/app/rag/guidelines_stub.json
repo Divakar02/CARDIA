@@ -1,0 +1,38 @@
+{
+  "general_principles": [
+    "This system provides general health support guidance only. It does not give medical diagnoses or prescribe any treatment.",
+    "Guidelines below represent lifestyle, monitoring, and cardiovascular support concepts from major public health organizations.",
+    "Individuals should discuss specific medical decisions with a qualified healthcare professional."
+  ],
+
+  "monitoring_targets": {
+    "blood_pressure_targets": [
+      "For adults with elevated blood pressure and diabetes, maintaining systolic blood pressure below 140 mm Hg and diastolic below 90 mm Hg is a common general target mentioned in major guidelines. Additional reduction to below 130/80 mm Hg may be considered in people at higher cardiovascular risk or with additional risk factors. These targets are based on widespread consensus on cardiovascular risk reduction and are not prescriptive medical advice. :contentReference[oaicite:5]{index=5}"
+    ],
+    "glucose_monitoring": [
+      "Regular glucose monitoring can help individuals recognize patterns and make lifestyle adjustments. ADA emphasizes that physical activity and dietary monitoring are important for effective glucose level management. :contentReference[oaicite:6]{index=6}"
+    ]
+  },
+
+  "lifestyle_support": {
+    "dietary_recommendations": [
+      "Healthy eating patterns such as those emphasizing whole grains, fruits, vegetables, lean proteins, and reduced sodium support overall cardiovascular health and help manage diabetes risk. These approaches are aligned with dietary concepts like DASH that are supported by cardiovascular health organizations. :contentReference[oaicite:7]{index=7}",
+      "Reducing added sugars and simple carbohydrates may help maintain stable glucose levels and cardiovascular health. :contentReference[oaicite:8]{index=8}"
+    ],
+    "exercise_recommendations": [
+      "Regular physical activity is recommended for most adults to support insulin sensitivity and cardiovascular health. Engaging in moderate activity, such as 150 minutes per week, is a common lifestyle goal referenced in ADA materials. :contentReference[oaicite:9]{index=9}",
+      "Short bouts of activity, such as 10 minutes three times daily, contribute to total exercise goals and can be easier to adopt for many individuals. :contentReference[oaicite:10]{index=10}"
+    ],
+    "weight_and_health_behaviors": [
+      "Maintaining or achieving a healthy weight supports both cardiovascular and glucose metabolism. ADA and AHA emphasize the importance of weight management as part of overall lifestyle support. :contentReference[oaicite:11]{index=11}",
+      "Lifestyle habits such as avoiding tobacco use and limiting alcohol intake are recognized for supporting overall cardiometabolic health. :contentReference[oaicite:12]{index=12}"
+    ]
+  },
+
+  "cardiovascular_risk_support": {
+    "heart_health_principles": [
+      "Individuals with diabetes are at higher risk for cardiovascular conditions such as coronary artery disease and stroke. Regular monitoring of blood pressure, cholesterol, and glucose contributes to broader risk awareness. :contentReference[oaicite:13]{index=13}",
+      "Risk factors such as high blood pressure, elevated glucose, and sedentary lifestyle can be addressed through structured lifestyle changes recommended by health organizations. :contentReference[oaicite:14]{index=14}"
+    ]
+  }
+}

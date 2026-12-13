@@ -1,0 +1,23 @@
+[
+  {
+    "date": "2026-01-10",
+    "heart_rate": 110,
+    "bp_systolic": 160,
+    "bp_diastolic": 96,
+    "glucose": 190
+  },
+  {
+    "date": "2026-01-11",
+    "heart_rate": 118,
+    "bp_systolic": 168,
+    "bp_diastolic": 100,
+    "glucose": 205
+  },
+  {
+    "date": "2026-01-12",
+    "heart_rate": 125,
+    "bp_systolic": 175,
+    "bp_diastolic": 104,
+    "glucose": 220
+  }
+]

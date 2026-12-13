@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CARDIA – Agentic AI Backend</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 40px;
+      line-height: 1.6;
+      color: #222;
+    }
+    h1, h2, h3 {
+      color: #0b5ed7;
+    }
+    code {
+      background: #f4f4f4;
+      padding: 4px 6px;
+      border-radius: 4px;
+    }
+    pre {
+      background: #f4f4f4;
+      padding: 12px;
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+    ul {
+      margin-left: 20px;
+    }
+    .box {
+      border-left: 4px solid #0b5ed7;
+      padding: 12px;
+      background: #f9fbff;
+      margin: 20px 0;
+    }
+  </style>
+</head>
+<body>
+
+<h1>CARDIA – Offline Agentic AI Backend</h1>
+
+<p>
+CARDIA is a privacy-first, offline-capable healthcare backend designed for
+chronic disease care support (Hypertension and Diabetes) with a separate
+real-time heartbeat monitoring module.
+</p>
+
+<div class="box">
+<b>Important:</b> CARDIA is a <u>decision support system</u>.
+It does not perform medical diagnosis or prescribe treatment.
+</div>
+
+---
+
+<h2>Problem Statement</h2>
+
+<p>
+In rural and low-connectivity environments, healthcare systems must operate
+without cloud dependency while remaining safe, explainable, and reliable.
+CARDIA addresses this by separating deterministic real-time logic from
+Agentic AI-based planning and explanation.
+</p>
+
+---
+
+<h2>Key Design Principles</h2>
+
+<ul>
+  <li>Offline-first and privacy-first</li>
+  <li>Patient data is encrypted at rest using Fernet (`app/utils/crypto.py`); memory files in `app/memory/` are stored encrypted and redacted before LLM usage (`app/utils/privacy.py`).
+    You can set the encryption key via environment variable `CARDIA_FERNET_KEY` for production or let the app generate `app/core/fernet.key` for local development.</li>
+  <li>No cloud services or paid APIs</li>
+  <li>No authentication complexity</li>
+  <li>Deterministic safety logic for real-time alerts</li>
+  <li>Agentic AI only for analysis, planning, and explanation</li>
+  <li>Graceful degradation if AI is unavailable</li>
+</ul>
+
+---
+
+<h2>Architecture Overview</h2>
+
+<h3>Two-Layer Architecture</h3>
+
+<h4>Layer 1: Deterministic Logic (No AI)</h4>
+<ul>
+  <li>Real-time heartbeat threshold checks</li>
+  <li>Rule-based risk escalation</li>
+  <li>Offline GSM alert simulation</li>
+</ul>
+
+<h4>Layer 2: Agentic AI (LLM-Powered)</h4>
+<ul>
+  <li>Risk trend analysis</li>
+  <li>Daily care plan generation</li>
+  <li>Human-readable explanations</li>
+  <li>Optional offline guideline context (RAG stub)</li>
+</ul>
+
+<div class="box">
+<b>Safety Guarantee:</b> AI is never part of the real-time heartbeat alert loop.
+</div>
+
+---
+
+<h2>Tech Stack</h2>
+
+<ul>
+  <li>Backend: Python + FastAPI</li>
+  <li>Storage: File-based JSON</li>
+  <li>LLM: Local model via LM Studio (OpenAI-compatible API)</li>
+  <li>HTTP Client: Requests library</li>
+</ul>
+
+---
+
+<h2>Agentic Workflow</h2>
+
+<pre>
+POST /run-agentic-flow
+  ↓
+Read health logs (JSON)
+  ↓
+Deterministic Risk Monitor Agent
+  ↓
+Care Planner Agent (LLM, optional)
+  ↓
+Communication Agent (LLM, optional)
+  ↓
+Dashboard cache update
+</pre>
+
+<p>
+The system always returns a valid response, even if the LLM is unavailable.
+</p>
+
+---
+
+<h2>Offline Guidelines (RAG Stub)</h2>
+
+<p>
+CARDIA includes a small, curated set of offline healthcare guidelines stored
+as JSON. These guidelines are deterministically selected based on risk level
+and injected as context to the AI.
+</p>
+
+<ul>
+  <li>No internet search</li>
+  <li>No embeddings or vector databases</li>
+  <li>No diagnosis or medication advice</li>
+</ul>
+
+---
+
+<h2>Live Synthetic Data Generator</h2>
+
+<p>
+To support live demonstrations, CARDIA includes a synthetic data generator
+that simulates LOW, MEDIUM, and HIGH risk scenarios.
+</p>
+
+<pre>
+POST /simulate/log
+{
+  "scenario": "HIGH"
+}
+</pre>
+
+<p>
+This allows judges to observe real-time risk escalation and recovery without
+manual data editing.
+</p>
+
+---
+
+<h2>Deterministic Heartbeat Monitoring</h2>
+
+<p>
+A dedicated endpoint provides real-time heartbeat monitoring using fixed,
+explainable thresholds.
+</p>
+
+<pre>
+POST /heartbeat/check
+{
+  "heart_rate": 125
+}
+</pre>
+
+<p>
+If thresholds are exceeded, a simulated GSM alert is triggered. No AI is used
+in this process.
+</p>
+
+---
+
+<h2>API Endpoints</h2>
+
+<ul>
+  <li><code>GET /health</code> – System health check</li>
+  <li><code>POST /run-agentic-flow</code> – Agentic AI workflow</li>
+  <li><code>GET /dashboard</code> – Cached dashboard data</li>
+  <li><code>POST /heartbeat/check</code> – Deterministic heartbeat alert</li>
+  <li><code>POST /simulate/log</code> – Synthetic data generation</li>
+</ul>
+
+---
+
+<h2>Why CARDIA is Safe</h2>
+
+<ul>
+  <li>No AI in real-time alert loop</li>
+  <li>Deterministic decision logic</li>
+  <li>Explainable outputs</li>
+  <li>Non-diagnostic language</li>
+  <li>Offline and privacy-preserving</li>
+</ul>
+
+---
+
+<h2>Conclusion</h2>
+
+<p>
+CARDIA demonstrates how Agentic AI can be responsibly integrated into
+healthcare systems without compromising safety, reliability, or explainability.
+It is designed to scale from hackathon prototype to real-world deployment.
+</p>
+
+</body>
+</html>

@@ -1,0 +1,32 @@
+High-Level Agentic Workflow (Textual Diagram)
+
+Client
+  │
+  ▼
+POST /run-agentic-flow
+  │
+  ▼
+[Orchestrator]
+  │
+  ├──▶ read_logs_tool
+  │       └── Reads health_logs.json
+  │
+  ├──▶ risk_monitor_agent (NO LLM dependency)
+  │       ├── Trend detection
+  │       ├── Rule-based risk score
+  │       └── Outputs: LOW | MEDIUM | HIGH
+  │
+  ├──▶ care_planner_agent (LLM)
+  │       ├── Uses trends + past plans
+  │       ├── Generates daily tasks
+  │       └── If LLM fails → fallback plan
+  │
+  ├──▶ communication_agent (LLM)
+  │       ├── Converts plan to human explanation
+  │       └── If LLM fails → static explanation
+  │
+  ├──▶ update_dashboard_tool
+  │       └── Writes dashboard_cache.json
+  │
+  ▼
+JSON Response (Always valid)
