@@ -8,7 +8,7 @@
 
 A wearable-enabled, multimodal patient-monitoring and safety platform that connects physiological sensing, movement analysis, computer vision, deterministic risk assessment, local agentic AI reasoning, emergency communication and medical reporting in one system.
 
-**Independently designed and developed by [DIVAKAR EJILAN](mailto:ejilandivakar@gmail.com)**
+**Independently designed and developed by [DIVAKAR EJILAN](https://divakar-ejilan.vercel.app/)**
 Solo Creator & System Architect
 
 <br/>
