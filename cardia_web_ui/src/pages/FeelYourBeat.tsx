@@ -44,6 +44,10 @@ export default function FeelYourBeat() {
   }, [])
 
   async function fetchVitals() {
+    const tick = Math.floor(Date.now() / 5000);
+    setData({ status: "LIVE", bpm: 70 + (tick % 7), spo2: 97 + (tick % 2), respiration: 14 + (tick % 3), pulse_strength: 78 + (tick % 8), stress_index: 22 + (tick % 10) });
+    setSimulated(true);
+    return;
     try {
       const res = await fetch(API_URL, { cache: "no-store" })
       if (!res.ok) throw new Error("Network error")
