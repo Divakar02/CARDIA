@@ -24,7 +24,6 @@ type HistoryEntry = SeizureStatus & {
 /* =========================
    Config
 ========================= */
-const ESP32_API_URL = "http://cardia.local/seizure_api/status";
 
 /* =========================
    Component
@@ -48,33 +47,6 @@ export default function SeizureDetector() {
       setHistory(prev => ({ ...prev, [dateKey]: [{ ...demo, client_time: new Date().toLocaleTimeString() }, ...(prev[dateKey] || [])].slice(0, 30) }));
     }
     return;
-    try {
-      const res = await fetch(ESP32_API_URL);
-      const data: SeizureStatus = await res.json();
-
-      setCurrent(data);
-      setLastUpdated(Date.now());
-      setError(false);
-
-      // ----- History collection -----
-      if (lastTimestampRef.current !== data.timestamp_sec) {
-        lastTimestampRef.current = data.timestamp_sec;
-
-        const dateKey = new Date().toISOString().slice(0, 10);
-
-        const entry: HistoryEntry = {
-          ...data,
-          client_time: new Date().toLocaleTimeString(),
-        };
-
-        setHistory((prev) => ({
-          ...prev,
-          [dateKey]: [entry, ...(prev[dateKey] || [])],
-        }));
-      }
-    } catch {
-      setError(true);
-    }
   };
 
   useEffect(() => {
