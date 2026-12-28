@@ -165,6 +165,12 @@ const VisionGuard: React.FC = () => {
   const connectWebSocket = useCallback(() => {
     if (!isMountedRef.current) return;
 
+    setIsConnected(false);
+    setConnectionStatus('Simulation mode');
+    setAvailableCameras([{ index: 0, name: 'Synthetic camera feed', backend: 'DEMO', resolution: '1280x720', fps: 30, is_default: true }]);
+    setIsScanningCameras(false);
+    setFallState('STANDING');
+    return;
     const wsUrl = 'ws://localhost:8765';
     const websocket = new WebSocket(wsUrl);
 
@@ -425,37 +431,8 @@ const VisionGuard: React.FC = () => {
 
   // API Functions with enhanced error handling
   const makeEmergencyCall = async () => {
-    try {
-      console.log('Attempting to make call to:', SIMBRIDGE_API + '/make-call');
-      const response = await fetch(SIMBRIDGE_API + '/make-call', {
-        method: 'POST',
-        mode: 'cors',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ number: "+918072308338" })
-      });
-
-      const data = await response.text();
-      console.log('Call response:', response.status, data);
-
-      if (response.ok) {
-        alert('✅ Emergency call initiated to Care Taker');
-        setAlerts(prev => [{
-          id: Date.now(),
-          personId: 1,
-          level: 'WARNING',
-          message: 'Emergency call initiated to care taker',
-          timestamp: new Date().toISOString(),
-          acknowledged: false
-        }, ...prev.slice(0, 9)]);
-      } else {
-        alert(`❌ Failed to initiate emergency call: ${response.status} - ${data}`);
-      }
-    } catch (error) {
-      console.error('Error making emergency call:', error);
-      alert(`❌ Error making emergency call: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
+    alert('Prototype simulation: no phone call was placed.');
+    setAlerts(prev => [{ id: Date.now(), personId: 1, level: 'WARNING', message: 'Demo emergency-call action simulated; no call placed.', timestamp: new Date().toISOString(), acknowledged: false }, ...prev.slice(0, 9)]);
   };
 
   const sendBulkSMS = async (numbers: string[], message: string) => {
