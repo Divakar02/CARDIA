@@ -328,7 +328,7 @@ export default function MeddyBuddy() {
 
   // Polling
   useEffect(() => {
-    const interval = setInterval(fetchSignal, 60);
+    const interval = setInterval(fetchSignal, 250);
     return () => clearInterval(interval);
   }, [fetchSignal]);
 
