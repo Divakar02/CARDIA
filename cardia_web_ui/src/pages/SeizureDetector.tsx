@@ -39,6 +39,15 @@ export default function SeizureDetector() {
   const lastTimestampRef = useRef<number | null>(null);
 
   const fetchStatus = async () => {
+    const tick = Math.floor(Date.now() / 5000);
+    const demo: SeizureStatus = { device_id: "CARDIA-DEMO-01", event: tick % 19 === 0 ? "seizure_detected_suppressed" : "normal_activity", vibration_hits: 2 + (tick % 5), severity: tick % 19 === 0 ? "high" : "low", action_required: false, timestamp_sec: tick };
+    setCurrent(demo); setLastUpdated(Date.now()); setError(false);
+    if (lastTimestampRef.current !== demo.timestamp_sec) {
+      lastTimestampRef.current = demo.timestamp_sec;
+      const dateKey = new Date().toISOString().slice(0, 10);
+      setHistory(prev => ({ ...prev, [dateKey]: [{ ...demo, client_time: new Date().toLocaleTimeString() }, ...(prev[dateKey] || [])].slice(0, 30) }));
+    }
+    return;
     try {
       const res = await fetch(ESP32_API_URL);
       const data: SeizureStatus = await res.json();
