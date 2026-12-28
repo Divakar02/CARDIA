@@ -98,8 +98,8 @@ const medicationColors = [
 
 export default function MedicationReminders() {
   const { toast } = useToast();
-  const [medications, setMedications] = useState<Medication[]>(defaultMedications);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [medications, setMedications] = useState<Medication[]>(() => { try { const saved = localStorage.getItem("cardia-demo-medications"); return saved ? JSON.parse(saved) as Medication[] : defaultMedications; } catch { return defaultMedications; } });
+  const [notifications, setNotifications] = useState<Notification[]>(() => { try { const saved = localStorage.getItem("cardia-demo-notifications"); return saved ? JSON.parse(saved) as Notification[] : []; } catch { return []; } });
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [activeNotification, setActiveNotification] = useState<Notification | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -112,6 +112,14 @@ export default function MedicationReminders() {
     times: ["08:00"],
     color: "bg-blue-500",
   });
+
+  useEffect(() => {
+    try { localStorage.setItem("cardia-demo-medications", JSON.stringify(medications)); } catch {}
+  }, [medications]);
+
+  useEffect(() => {
+    try { localStorage.setItem("cardia-demo-notifications", JSON.stringify(notifications)); } catch {}
+  }, [notifications]);
 
   // Update current time every second
   useEffect(() => {
@@ -237,7 +245,12 @@ export default function MedicationReminders() {
 
   return (
     <AppLayout>
-      <div className="space-y-6 animate-fade-in max-w-5xl mx-auto">
+      <div className="mx-auto max-w-6xl space-y-6 animate-fade-in">
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-100">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+          <div><p className="text-sm font-bold">Demo schedule — not a medication instruction</p><p className="mt-1 text-xs leading-5 text-amber-900/75 dark:text-amber-100/75">The prefilled medicines and doses are fictional examples. Do not follow this schedule or change prescribed medication based on this prototype. Reminder actions are recorded only in this browser; no push notification is sent.</p></div>
+        </div>
+
         {/* Active Notification Popup */}
         {activeNotification && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/20 backdrop-blur-sm animate-fade-in">
@@ -296,7 +309,7 @@ export default function MedicationReminders() {
               Medication Reminders
             </h1>
             <p className="text-muted-foreground">
-              Schedule and track your medication intake
+              Manage a fictional medication schedule and test reminder interactions locally.
             </p>
           </div>
 
@@ -478,7 +491,7 @@ export default function MedicationReminders() {
 
         {/* Notification History */}
         {notifications.length > 0 && (
-          <Card className="shadow-card">
+          <Card className="border-slate-200/70 shadow-sm dark:border-white/10">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Volume2 className="w-5 h-5 text-primary" />
