@@ -67,7 +67,7 @@ interface WebSocketMessage {
 
 const VisionGuard: React.FC = () => {
 
-  const SIMBRIDGE_API = "http://10.203.23.150:9090";
+  // Public prototype: all camera and emergency actions are local simulations.
 
   // WebSocket connection state
   const [ws, setWs] = useState<WebSocket | null>(null);
@@ -448,23 +448,8 @@ const VisionGuard: React.FC = () => {
       return;
     }
 
-    let locationMessage = "Location unavailable";
-    try {
-      if (navigator.geolocation) {
-        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: true,
-            timeout: 5000,
-            maximumAge: 0
-          });
-        });
-
-        locationMessage = `Current Location: https://maps.google.com/?q=${position.coords.latitude},${position.coords.longitude}`;
-      }
-    } catch (error) {
-      console.log('Geolocation error:', error);
-      locationMessage = "Current Location: 123 Main St, Care Facility. Coordinates: 40.7128° N, 74.0060° W";
-    }
+    // Never request or disclose the visitor's real location in a public demo.
+    const locationMessage = "Location unavailable in prototype simulation";
 
     const message = `${smsMessage}\n\n📍 ${locationMessage}`;
 
