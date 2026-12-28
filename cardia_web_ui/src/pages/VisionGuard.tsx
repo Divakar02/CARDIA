@@ -357,40 +357,45 @@ const VisionGuard: React.FC = () => {
   // Scan for cameras
   const scanForCameras = () => {
     setIsScanningCameras(true);
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'scan_cameras' }
-    });
+    applyCameraList([
+      { index: 0, name: 'Synthetic camera feed', backend: 'DEMO', resolution: '1280x720', fps: 30, is_default: true },
+      { index: 1, name: 'Low-light demo profile', backend: 'DEMO', resolution: '960x540', fps: 24, is_default: false },
+    ]);
+    setCameraError(null);
+    setAlerts(prev => [{ id: Date.now(), personId: 1, level: 'NORMAL', message: 'Synthetic camera profiles refreshed locally.', timestamp: new Date().toISOString(), acknowledged: true }, ...prev.slice(0, 9)]);
   };
 
   // Control functions
   const startSystem = () => {
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'start_system' }
-    });
+    setSystemActive(true);
+    setFallState('STANDING');
+    setCurrentMetrics({ torsoAngle: 4, heightRatio: 0.98, velocity: 0.02, confidence: 0.91, fps: 30, timestamp: new Date().toISOString() });
+    setAlerts(prev => [{ id: Date.now(), personId: 1, level: 'NORMAL', message: 'Local fall-monitoring simulation started. No camera analysis is running.', timestamp: new Date().toISOString(), acknowledged: true }, ...prev.slice(0, 9)]);
   };
 
   const stopSystem = () => {
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'stop_system' }
-    });
+    setSystemActive(false);
+    setCameraActive(false);
+    setFallState('UNKNOWN');
+    setCameraFps(0);
+    setCameraResolution('');
+    setFramePreview(null);
   };
 
   const startCamera = () => {
     setCameraError(null);
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'start_camera' }
-    });
+    setCameraActive(true);
+    setCameraResolution('1280x720 · synthetic');
+    setCameraFps(30);
+    setFramePreview(null);
+    setAlerts(prev => [{ id: Date.now(), personId: 1, level: 'NORMAL', message: 'Synthetic camera preview enabled. No video is captured.', timestamp: new Date().toISOString(), acknowledged: true }, ...prev.slice(0, 9)]);
   };
 
   const stopCamera = () => {
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'stop_camera' }
-    });
+    setCameraActive(false);
+    setCameraResolution('');
+    setCameraFps(0);
+    setFramePreview(null);
   };
 
   const changeCamera = () => {
@@ -407,11 +412,13 @@ const VisionGuard: React.FC = () => {
 
     setIsChangingCamera(true);
     setCameraError(null);
-
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'change_camera', source }
-    });
+    setCameraSource(String(source));
+    setCameraActive(false);
+    setFramePreview(null);
+    setCameraResolution('');
+    setCameraFps(0);
+    setIsChangingCamera(false);
+    setAlerts(prev => [{ id: Date.now(), personId: 1, level: 'NORMAL', message: 'Synthetic camera profile changed locally.', timestamp: new Date().toISOString(), acknowledged: true }, ...prev.slice(0, 9)]);
   };
 
   const toggleFullscreen = () => {
@@ -519,11 +526,6 @@ const VisionGuard: React.FC = () => {
   };
 
   const acknowledgeAlert = (alertId: number) => {
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'acknowledge_alert', alert_id: alertId }
-    });
-
     setAlerts(prev => prev.map(alert =>
       alert.id === alertId ? { ...alert, acknowledged: true } : alert
     ));
@@ -626,7 +628,7 @@ const VisionGuard: React.FC = () => {
                   <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
                     <Camera className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                   </div>
-                  <h2 className="font-semibold text-gray-900 dark:text-white">Live Camera Feed</h2>
+                  <h2 className="font-semibold text-gray-900 dark:text-white">Camera Preview · Simulation</h2>
                   <div className={`px-3 py-1 rounded-full text-xs font-medium flex items-center space-x-1 ${
                     cameraActive
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
@@ -692,7 +694,7 @@ const VisionGuard: React.FC = () => {
                     </div>
                   </div>
                   <p className="text-gray-400 text-lg">
-                    {cameraActive ? 'Waiting for camera feed...' : 'Camera is not active'}
+                    {cameraActive ? 'Synthetic camera simulation active — no video is captured.' : 'Camera simulation is not active'}
                   </p>
                   {cameraError && (
                     <div className="mt-4 px-4 py-2 bg-red-500/20 border border-red-500/30 rounded-lg">
