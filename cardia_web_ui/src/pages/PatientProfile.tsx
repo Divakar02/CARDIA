@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -70,6 +70,8 @@ export default function PatientProfile() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState(1);
+  useEffect(() => { try { const saved = localStorage.getItem("cardia-demo-profile"); if (saved) setProfile(JSON.parse(saved)); } catch {} }, []);
+  useEffect(() => { try { localStorage.setItem("cardia-demo-profile", JSON.stringify(profile)); } catch {} }, [profile]);
 
   // Form state
   const [profile, setProfile] = useState({
@@ -144,7 +146,7 @@ export default function PatientProfile() {
   const completeSetup = () => {
     toast({
       title: "Profile Created Successfully!",
-      description: "Your health profile has been saved. CARDIA will use this to personalize your care plan.",
+      description: "Your sample profile has been saved locally in this browser. No clinical system is connected.",
     });
     navigate("/dashboard");
   };
@@ -556,6 +558,7 @@ export default function PatientProfile() {
 
   return (
     <AppLayout>
+      <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-100"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0"/><div><p className="text-sm font-bold">Fictional profile workspace</p><p className="mt-1 text-xs leading-5 text-amber-900/75 dark:text-amber-100/75">Do not enter real patient identifiers or sensitive medical information. Data is saved to this browser for demonstration and is not encrypted or sent to a clinical service.</p></div></div>
       <div className="max-w-3xl mx-auto animate-fade-in">
         {/* Progress Header */}
         <div className="mb-8">
@@ -600,7 +603,7 @@ export default function PatientProfile() {
         </div>
 
         {/* Step Content */}
-        <Card className="shadow-card">
+        <Card className="border-slate-200/70 shadow-sm dark:border-white/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               {(() => {
