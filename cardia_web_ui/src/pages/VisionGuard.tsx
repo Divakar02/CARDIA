@@ -108,9 +108,6 @@ const VisionGuard: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const fullscreenRef = useRef<HTMLDivElement>(null);
 
-  // Fullscreen container ref.
-  const fullscreenRef = useRef<HTMLDivElement>(null);
-
   // FIX: auto-dismiss timer for the emergency modal, moved to a proper
   // top-level useEffect. The original called `useEffect(...)` conditionally
   // from inside JSX (`{showEmergencyModal && ( useEffect(...) )}`), which
