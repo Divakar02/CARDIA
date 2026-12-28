@@ -59,20 +59,12 @@ interface Alert {
   acknowledged: boolean;
 }
 
-interface WebSocketMessage {
-  type: string;
-  timestamp: string;
-  data: any;
-}
-
 const VisionGuard: React.FC = () => {
 
   // Public prototype: all camera and emergency actions are local simulations.
 
-  // WebSocket connection state
-  const [ws, setWs] = useState<WebSocket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState('Disconnected');
+  const [connectionStatus, setConnectionStatus] = useState('Simulation mode');
 
   // System state
   const [systemActive, setSystemActive] = useState(false);
@@ -116,17 +108,8 @@ const VisionGuard: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const fullscreenRef = useRef<HTMLDivElement>(null);
 
-  // Refs
-  const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
-  const messageQueueRef = useRef<any[]>([]);
-  const isMountedRef = useRef(true);
-
-  // Keep a ref in sync with the ws state so sendWebSocketMessage always sees
-  // the latest socket, even inside stale closures.
-  useEffect(() => {
-    wsRef.current = ws;
-  }, [ws]);
+  // Fullscreen container ref.
+  const fullscreenRef = useRef<HTMLDivElement>(null);
 
   // FIX: auto-dismiss timer for the emergency modal, moved to a proper
   // top-level useEffect. The original called `useEffect(...)` conditionally
@@ -161,198 +144,16 @@ const VisionGuard: React.FC = () => {
     }
   }, []);
 
-  // WebSocket connection management
-  const connectWebSocket = useCallback(() => {
-    if (!isMountedRef.current) return;
-
+  // The public prototype uses local demo state only; no WebSocket is created.
+  useEffect(() => {
     setIsConnected(false);
     setConnectionStatus('Simulation mode');
-    setAvailableCameras([{ index: 0, name: 'Synthetic camera feed', backend: 'DEMO', resolution: '1280x720', fps: 30, is_default: true }]);
-    setIsScanningCameras(false);
+    applyCameraList([
+      { index: 0, name: 'Synthetic camera feed', backend: 'DEMO', resolution: '1280x720', fps: 30, is_default: true },
+      { index: 1, name: 'Low-light demo profile', backend: 'DEMO', resolution: '960x540', fps: 24, is_default: false },
+    ]);
     setFallState('STANDING');
-    return;
-    const wsUrl = 'ws://localhost:8765';
-    const websocket = new WebSocket(wsUrl);
-
-    websocket.onopen = () => {
-      console.log('WebSocket connected');
-      setIsConnected(true);
-      setConnectionStatus('Connected');
-
-      // Process any queued messages
-      while (messageQueueRef.current.length > 0) {
-        const message = messageQueueRef.current.shift();
-        websocket.send(JSON.stringify(message));
-      }
-
-      // Request camera list shortly after connecting
-      setTimeout(() => {
-        websocket.send(JSON.stringify({
-          type: 'control',
-          data: { command: 'scan_cameras' }
-        }));
-        setIsScanningCameras(true);
-      }, 500);
-    };
-
-    websocket.onmessage = (event) => {
-      try {
-        const message: WebSocketMessage = JSON.parse(event.data);
-        handleWebSocketMessage(message);
-      } catch (error) {
-        console.error('Error parsing WebSocket message:', error);
-      }
-    };
-
-    websocket.onerror = (error) => {
-      console.error('WebSocket error:', error);
-      setIsConnected(false);
-      setConnectionStatus('Error');
-    };
-
-    websocket.onclose = () => {
-      setIsConnected(false);
-      setConnectionStatus('Disconnected');
-
-      // Attempt to reconnect after 3 seconds
-      if (isMountedRef.current) {
-        reconnectTimeoutRef.current = setTimeout(() => {
-          connectWebSocket();
-        }, 3000);
-      }
-    };
-
-    setWs(websocket);
-  }, []);
-
-  const sendWebSocketMessage = useCallback((message: any) => {
-    const socket = wsRef.current;
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify(message));
-    } else {
-      messageQueueRef.current.push(message);
-    }
-  }, []);
-
-  const handleWebSocketMessage = useCallback((message: WebSocketMessage) => {
-    switch (message.type) {
-      case 'connection':
-        console.log('Connection established');
-        if (message.data.camera_source) {
-          setCameraSource(String(message.data.camera_source));
-          setSelectedCameraId(String(message.data.camera_source));
-        }
-        if (message.data.camera_error) {
-          setCameraError(message.data.camera_error);
-        }
-        if (message.data.camera_resolution) {
-          setCameraResolution(message.data.camera_resolution);
-        }
-        if (message.data.camera_fps) {
-          setCameraFps(message.data.camera_fps);
-        }
-        setCameraActive(message.data.camera_active || false);
-        setSystemActive(message.data.system_active || false);
-        break;
-
-      case 'camera_list':
-        if (message.data.cameras) {
-          applyCameraList(message.data.cameras);
-        }
-        break;
-
-      case 'detection':
-        const detectionData = message.data;
-        // FIX: previously metrics/frame only updated when person_detected
-        // was true. The backend now always sends a frame_preview, so mirror
-        // that here -- update metrics/preview whenever data is present,
-        // regardless of detection status, so the feed never appears frozen.
-        setCurrentMetrics(prev => ({
-          torsoAngle: detectionData.metrics?.torso_angle ?? prev.torsoAngle ?? 0,
-          heightRatio: detectionData.metrics?.height_ratio ?? prev.heightRatio ?? 1.0,
-          velocity: detectionData.metrics?.velocity ?? prev.velocity ?? 0,
-          confidence: detectionData.metrics?.confidence ?? prev.confidence ?? 0,
-          fps: detectionData.metrics?.fps ?? prev.fps ?? 0,
-          timestamp: detectionData.metrics?.timestamp ?? prev.timestamp ?? new Date().toISOString(),
-        }));
-
-        if (detectionData.state) {
-          setFallState(detectionData.state);
-        }
-
-        if (detectionData.frame_preview) {
-          setFramePreview(`data:image/jpeg;base64,${detectionData.frame_preview}`);
-        }
-        break;
-
-      case 'system_status':
-        const statusData = message.data;
-        setSystemActive(statusData.system_active);
-        setCameraActive(statusData.camera_active);
-        if (statusData.camera_source) {
-          setCameraSource(String(statusData.camera_source));
-        }
-        setCameraError(statusData.camera_error || null);
-        break;
-
-      case 'camera_status':
-        const camData = message.data;
-        setCameraActive(camData.active);
-        if (camData.source) {
-          setCameraSource(String(camData.source));
-        }
-        if (camData.resolution) {
-          setCameraResolution(camData.resolution);
-        }
-        if (camData.fps) {
-          setCameraFps(camData.fps);
-        }
-        setCameraError(camData.error || null);
-        setIsChangingCamera(false);
-        break;
-
-      case 'alert':
-        const newAlert = message.data as Alert;
-        setAlerts(prev => [newAlert, ...prev.slice(0, 9)]);
-
-        if (newAlert.level === 'CRITICAL' && !newAlert.acknowledged) {
-          setShowEmergencyModal(true);
-        }
-        break;
-
-      case 'control_response':
-        console.log('Control response:', message.data);
-        if (message.data.command === 'change_camera') {
-          setIsChangingCamera(false);
-          if (message.data.status === 'error') {
-            setCameraError(message.data.message);
-          }
-        } else if (message.data.command === 'scan_cameras') {
-          if (message.data.cameras) {
-            applyCameraList(message.data.cameras);
-          } else {
-            setIsScanningCameras(false);
-          }
-        } else if (message.data.command === 'start_camera' && message.data.status === 'error') {
-          setCameraError(message.data.message);
-        }
-        break;
-    }
   }, [applyCameraList]);
-
-  // Initialize WebSocket connection
-  useEffect(() => {
-    isMountedRef.current = true;
-    connectWebSocket();
-
-    return () => {
-      isMountedRef.current = false;
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-      }
-      wsRef.current?.close();
-    };
-  }, [connectWebSocket]);
 
   // Scan for cameras
   const scanForCameras = () => {
