@@ -436,42 +436,9 @@ const VisionGuard: React.FC = () => {
   };
 
   const sendBulkSMS = async (numbers: string[], message: string) => {
-    const results = [];
-    for (const number of numbers) {
-      try {
-        console.log(`Sending SMS to ${number}`);
-        const response = await fetch(SIMBRIDGE_API + "/send-sms", {
-          method: 'POST',
-          mode: 'cors',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            number: number.trim(),
-            message: message
-          })
-        });
-
-        const data = await response.text();
-        results.push({
-          number,
-          success: response.ok,
-          status: response.status,
-          data: data
-        });
-
-        // Small delay to avoid rate limiting
-        await new Promise(resolve => setTimeout(resolve, 2000));
-      } catch (error) {
-        results.push({
-          number,
-          success: false,
-          error: error instanceof Error ? error.message : 'Unknown error'
-        });
-      }
-    }
-
-    return results;
+    // Public prototype safety: never call the SIMBridge or a real phone number.
+    void message;
+    return numbers.map(number => ({ number, success: true, status: 200, data: "SIMULATED — no SMS sent" }));
   };
 
   const sendLocationAlert = async () => {
@@ -507,7 +474,7 @@ const VisionGuard: React.FC = () => {
     const failedCount = results.filter(r => !r.success).length;
 
     if (failedCount === 0) {
-      alert(`✅ Location alerts sent successfully to ${successCount} recipient(s)`);
+      alert(`✅ Location alert simulated for ${successCount} recipient(s) — no SMS sent`);
       setAlerts(prev => [{
         id: Date.now(),
         personId: 1,
@@ -539,7 +506,7 @@ const VisionGuard: React.FC = () => {
     const failedCount = results.filter(r => !r.success).length;
 
     if (failedCount === 0) {
-      alert(`✅ Alerts sent successfully to ${successCount} caregiver(s)`);
+      alert(`✅ Caregiver alert simulated for ${successCount} recipient(s) — no SMS sent`);
       setAlerts(prev => [{
         id: Date.now(),
         personId: 1,
