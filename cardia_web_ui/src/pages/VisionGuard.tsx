@@ -10,7 +10,7 @@
 //      using a functional state update instead of reading the outer state.
 //   2. `camera_list` message type (server also broadcasts this to everyone)
 //      is now handled the same way as `control_response` for scan results.
-//   3. Guarded WebSocket sends so we don't throw when `ws` is stale right
+//   3. Kept camera and alert interactions local to the synthetic prototype.
 //      after a reconnect.
 //   4. Minor null-safety: `cameraSource` is now always treated as a string
 //      before calling `.includes` / `.length`.
@@ -269,7 +269,7 @@ const VisionGuard: React.FC = () => {
         id: Date.now(),
         personId: 1,
         level: 'WARNING',
-        message: `Location shared with ${successCount} caregiver(s)`,
+        message: `Location alert simulated for ${successCount} caregiver(s) — no location was shared.`,
         timestamp: new Date().toISOString(),
         acknowledged: false
       }, ...prev.slice(0, 9)]);
@@ -301,7 +301,7 @@ const VisionGuard: React.FC = () => {
         id: Date.now(),
         personId: 1,
         level: 'CRITICAL',
-        message: `Emergency alert sent to ${successCount} caregiver(s)`,
+        message: `Emergency alert simulated for ${successCount} caregiver(s) — no message was sent.`,
         timestamp: new Date().toISOString(),
         acknowledged: false
       }, ...prev.slice(0, 9)]);
@@ -381,7 +381,7 @@ const VisionGuard: React.FC = () => {
             <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
               <span>Professional monitoring system</span>
               <div className="flex items-center ml-2">
-                <div className={`w-2 h-2 rounded-full mr-2 ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`}></div>
+                <div className={`w-2 h-2 rounded-full mr-2 ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></div>
                 <span className={isConnected ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-red-600 dark:text-red-400 font-medium'}>
                   {connectionStatus}
                 </span>
@@ -651,7 +651,7 @@ const VisionGuard: React.FC = () => {
                         type="text"
                         value={customCameraUrl}
                         onChange={(e) => setCustomCameraUrl(e.target.value)}
-                        placeholder="rtsp://192.168.1.100:554/stream"
+                        placeholder="Enter a label for this demo camera"
                         className="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       />
                     </div>
@@ -689,7 +689,7 @@ const VisionGuard: React.FC = () => {
                 {/* Apply Button */}
                 <button
                   onClick={changeCamera}
-                  disabled={!isConnected || isChangingCamera || isScanningCameras || (showCustomInput && !customCameraUrl.trim())}
+                  disabled={isChangingCamera || isScanningCameras || (showCustomInput && !customCameraUrl.trim())}
                   className="w-full px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 disabled:from-gray-400 disabled:to-gray-500 rounded-lg text-white font-medium transition-all shadow-md flex items-center justify-center space-x-2"
                 >
                   {isChangingCamera ? (
@@ -842,8 +842,8 @@ const VisionGuard: React.FC = () => {
                 <span className="text-gray-600 dark:text-gray-400">Connection</span>
                 <div className="flex items-center space-x-2">
                   <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`}></div>
-                  <span className={`font-medium ${isConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
-                    {isConnected ? 'Connected' : 'Disconnected'}
+                  <span className={`font-medium ${isConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                    {connectionStatus}
                   </span>
                 </div>
               </div>
