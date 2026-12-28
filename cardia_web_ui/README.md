@@ -1,73 +1,40 @@
-# Welcome to your Lovable project
+# CARDIA Web Prototype
 
-## Project info
+A standalone, browser-first prototype of **CARDIA — Clinical Assessment, Reporting and Diagnostic Intelligent Agent**.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Scope
 
-## How can I edit this code?
+This deployment contains the React/Vite application in `cardia_web_ui` only. It does not deploy the AI engine, LLM, sensor firmware, Android application, SIMBridge or chatbot backend.
 
-There are several ways of editing your application.
+## Prototype behaviour
 
-**Use Lovable**
+- Uses synthetic sample readings and local browser state.
+- Demonstrates monitoring, trends, movement-event, care-plan, guideline and profile workflows.
+- LLM-dependent explanations are represented by local sample logic.
+- Sensor-dependent views use simulated telemetry and must be labelled as simulated.
+- Emergency call and SMS actions are simulated; the public prototype must never contact real phone numbers.
+- Demo history is stored in browser localStorage and can be reset from Settings.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Run locally
 
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+```bash
+cd cardia_web_ui
+npm ci
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+## Build
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```bash
+npm run build
+```
 
-**Use GitHub Codespaces**
+## GitHub Pages
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+The repository workflow `.github/workflows/deploy-cardia-web.yml` builds the web app and deploys the static `dist` output when changes are pushed to `ui/prototype-rebuild`.
 
-## What technologies are used for this project?
+For the project site named `CARDIA`, the workflow uses the `/CARDIA/` base path. In GitHub, enable **Settings → Pages → Build and deployment → GitHub Actions**. This is a one-time repository setting.
 
-This project is built with:
+## Safety and limitations
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+CARDIA is a research prototype, not a certified medical device. Sample data, simulated signals, rule outputs and care-plan text are fictional and must not be used for diagnosis, treatment or emergency decisions. A simulated state is not evidence of a real sensor connection.
