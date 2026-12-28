@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
+import { AppLayout } from "@/components/layout/AppLayout"
 
 type LiveVitals = {
   status: "LIVE"
@@ -16,55 +17,36 @@ type NoHand = {
 
 type VitalsData = LiveVitals | NoHand
 
-const API_URL = "http://192.168.1.15/vitals"
 const POLL_INTERVAL = 1000
-
-const SAFE_MOCK_DATA: LiveVitals = {
-  status: "LIVE",
-  bpm: 72,
-  spo2: 98,
-  respiration: 15,
-  pulse_strength: 80,
-  stress_index: 25
-}
 
 export default function FeelYourBeat() {
   const [data, setData] = useState<VitalsData | null>(null)
-  const [simulated, setSimulated] = useState(false)
-
-  const timerRef = useRef<number | null>(null)
 
   useEffect(() => {
-    fetchVitals()
-    timerRef.current = window.setInterval(fetchVitals, POLL_INTERVAL)
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
+    const updateSyntheticVitals = () => {
+      const tick = Math.floor(Date.now() / 5000)
+      setData({
+        status: "LIVE",
+        bpm: 70 + (tick % 7),
+        spo2: 97 + (tick % 2),
+        respiration: 14 + (tick % 3),
+        pulse_strength: 78 + (tick % 8),
+        stress_index: 22 + (tick % 10),
+      })
     }
+
+    updateSyntheticVitals()
+    const timer = window.setInterval(updateSyntheticVitals, POLL_INTERVAL)
+    return () => window.clearInterval(timer)
   }, [])
 
-  async function fetchVitals() {
-    const tick = Math.floor(Date.now() / 5000);
-    setData({ status: "LIVE", bpm: 70 + (tick % 7), spo2: 97 + (tick % 2), respiration: 14 + (tick % 3), pulse_strength: 78 + (tick % 8), stress_index: 22 + (tick % 10) });
-    setSimulated(true);
-    return;
-    try {
-      const res = await fetch(API_URL, { cache: "no-store" })
-      if (!res.ok) throw new Error("Network error")
-
-      const incoming: VitalsData = await res.json()
-      setData(incoming)
-      setSimulated(false)
-    } catch {
-      setData(SAFE_MOCK_DATA)
-      setSimulated(true)
-    }
-  }
-
   return (
-    <div className="min-h-screen bg-slate-50 px-6 py-8">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <Header simulated={simulated} />
+    <AppLayout>
+      <div className="max-w-6xl mx-auto space-y-6 px-1">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
+          <strong>Prototype simulation:</strong> readings are generated locally for interface demonstration. No pulse sensor is connected. Values are not measurements and must not be used for health decisions.
+        </div>
+        <Header simulated />
 
         {!data ? (
           <LoadingState />
@@ -74,7 +56,7 @@ export default function FeelYourBeat() {
           <LiveDashboard data={data} />
         )}
       </div>
-    </div>
+    </AppLayout>
   )
 }
 
@@ -89,7 +71,7 @@ function Header({ simulated }: { simulated: boolean }) {
 
       {simulated && (
         <span className="text-xs px-3 py-1 rounded-full bg-blue-100 text-blue-700">
-          Simulated Safe Mode
+          Synthetic demo data
         </span>
       )}
     </div>
