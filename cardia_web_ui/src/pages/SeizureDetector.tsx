@@ -94,7 +94,7 @@ export default function SeizureDetector() {
     }
 
     if (current.event === "seizure_detected_suppressed") {
-      return <Badge variant="outline">Seizure Ongoing</Badge>;
+      return <Badge variant="outline">Demo event pattern</Badge>;
     }
 
     return <Badge className="bg-green-600 text-white">Normal</Badge>;
@@ -102,14 +102,14 @@ export default function SeizureDetector() {
 
   return (
     <AppLayout>
-      <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
+      <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">\n        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">\n          <strong>Prototype simulation:</strong> all vibration readings and event patterns on this page are generated locally. No ESP32 device is connected, and this page must not be used to detect, diagnose or respond to seizures.\n        </div>
 
         {/* Header */}
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-3xl font-bold">Live Seizure Monitor</h1>
             <p className="text-sm text-muted-foreground">
-              Real-time ESP32 telemetry with local history
+              Interactive synthetic vibration stream · local demo history
             </p>
           </div>
 
@@ -124,10 +124,10 @@ export default function SeizureDetector() {
           <CardContent className="flex justify-between py-4">
             <div className="flex items-center gap-2">
               <Wifi className="w-5 h-5 text-primary" />
-              Device Connection
+              Demo Signal Source
             </div>
             <Badge className={error ? "bg-red-600" : "bg-blue-600"}>
-              {error ? "Disconnected" : "Connected"}
+              {error ? "Unavailable" : "Simulation active"}
             </Badge>
           </CardContent>
         </Card>
@@ -176,7 +176,7 @@ export default function SeizureDetector() {
             {current.event === "seizure_detected" && (
               <div className="mx-6 mb-6 p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5" />
-                Immediate caregiver attention required
+                Synthetic event only — no seizure has been detected. This demo cannot assess a person.
               </div>
             )}
           </Card>
