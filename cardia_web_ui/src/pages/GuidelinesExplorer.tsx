@@ -18,6 +18,8 @@ import {
   Stethoscope,
   Pill,
   AlertTriangle,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -192,27 +194,32 @@ export default function GuidelinesExplorer() {
 
   return (
     <AppLayout>
-      <div className="space-y-6 animate-fade-in max-w-5xl mx-auto">
+      <div className="mx-auto max-w-6xl space-y-6 animate-fade-in">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold flex items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
               <BookOpen className="w-8 h-8 text-primary" />
               Clinical Guidelines Explorer
             </h1>
             <p className="text-muted-foreground">
-              Browse evidence-based guidelines from AHA, ADA, and combined recommendations
+              Explore reference summaries and source links. Always verify current guidance with the issuing organisation and a qualified clinician.
             </p>
           </div>
         </div>
 
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-100">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+          <div><p className="text-sm font-bold">Reference material — not a clinical decision tool</p><p className="mt-1 text-xs leading-5 text-amber-900/75 dark:text-amber-100/75">Some entries in this prototype are based on older guideline editions or simplified educational summaries. Thresholds and recommendations may change and can vary by patient. Open the original source and check its current edition before relying on any information.</p></div>
+        </div>
+
         {/* Search */}
-        <Card className="shadow-card">
+        <Card className="border-slate-200/70 shadow-sm dark:border-white/10">
           <CardContent className="pt-6">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
               <Input
-                placeholder="Search guidelines by topic, category, or keyword..."
+                placeholder="Search topics, categories, thresholds or keywords..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
