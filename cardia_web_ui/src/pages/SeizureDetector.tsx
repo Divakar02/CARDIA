@@ -102,7 +102,10 @@ export default function SeizureDetector() {
 
   return (
     <AppLayout>
-      <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">\n        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">\n          <strong>Prototype simulation:</strong> all vibration readings and event patterns on this page are generated locally. No ESP32 device is connected, and this page must not be used to detect, diagnose or respond to seizures.\n        </div>
+      <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
+          <strong>Prototype simulation:</strong> all vibration readings and event patterns on this page are generated locally. No ESP32 device is connected, and this page must not be used to detect, diagnose or respond to seizures.
+        </div>
 
         {/* Header */}
         <div className="flex justify-between items-center">
@@ -173,10 +176,10 @@ export default function SeizureDetector() {
               </div>
             </CardContent>
 
-            {current.event === "seizure_detected" && (
-              <div className="mx-6 mb-6 p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2">
+            {current.event === "seizure_detected_suppressed" && (
+              <div className="mx-6 mb-6 p-3 bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 rounded-lg flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5" />
-                Synthetic event only — no seizure has been detected. This demo cannot assess a person.
+                Synthetic event pattern only — no seizure has been detected. This demo cannot assess a person.
               </div>
             )}
           </Card>
@@ -206,7 +209,7 @@ export default function SeizureDetector() {
                 <div>
                   <p className="font-medium">{h.client_time}</p>
                   <p className="text-xs text-muted-foreground">
-                    {h.event.replace("_", " ")}
+                    {h.event === "seizure_detected_suppressed" ? "Demo event pattern" : "Synthetic normal activity"}
                   </p>
                 </div>
 
