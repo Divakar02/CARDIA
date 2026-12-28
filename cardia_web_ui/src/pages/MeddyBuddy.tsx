@@ -122,7 +122,6 @@ export default function MeddyBuddy() {
   const acquisitionStart = useRef<number | null>(null);
   const uptimeInterval = useRef<NodeJS.Timeout | null>(null);
 
-  const API_URL = "http://cardia.local/api/v1/signal";
 
   // Update risk based on BPM and QT
   useEffect(() => {
@@ -154,8 +153,8 @@ export default function MeddyBuddy() {
     };
   }, [status, stabilizing]);
 
-  const fetchSignal = useCallback(async () => {
-    const start = performance.now();
+  // Deterministic local signal generator. It never contacts a device or backend.
+  const fetchSignal = useCallback(() => {
     if (status !== "ACQUIRING") { setLatency(0); return; }
     const tick = Math.floor(Date.now() / 400);
     const newBpm = 70 + (tick % 9);
@@ -164,167 +163,31 @@ export default function MeddyBuddy() {
     setStabilizing(false);
     setBpm(newBpm);
     setHrv(newHrv);
+
     if (mode === "CARDIAC") {
-      const newQt = 380 + (tick % 12);
-      setQt(newQt);
+      setQt(380 + (tick % 12));
       setSt(0.04);
       const value = 500 + Math.sin(tick / 2) * 400;
       setData(prev => [...prev, { time: prev.length * 0.04, voltage: value / 100, timestamp: Date.now() }].slice(-200));
       setBpmHistory(prev => [...prev, { time: Date.now(), value: newBpm }].slice(-30));
       setHrvHistory(prev => [...prev, { time: Date.now(), value: newHrv }].slice(-30));
     } else {
-      const alpha = 0.42 + (tick % 10) / 100;
-      const beta = 0.51 + (tick % 8) / 100;
-      const theta = 0.28 + (tick % 6) / 100;
-      setAlpha(alpha); setBeta(beta); setTheta(theta);
-      setAttention(68 + (tick % 12)); setMeditation(62 + (tick % 9));
-      setData(prev => [...prev, { time: prev.length * 0.004, voltage: 2 + Math.sin(tick / 2) * .5, timestamp: Date.now() }].slice(-500));
-      setAlphaHistory(prev => [...prev, { time: Date.now(), value: alpha }].slice(-30));
-      setBetaHistory(prev => [...prev, { time: Date.now(), value: beta }].slice(-30));
+      const alphaValue = 0.42 + (tick % 10) / 100;
+      const betaValue = 0.51 + (tick % 8) / 100;
+      const thetaValue = 0.28 + (tick % 6) / 100;
+      setAlpha(alphaValue);
+      setBeta(betaValue);
+      setTheta(thetaValue);
+      setAttention(68 + (tick % 12));
+      setMeditation(62 + (tick % 9));
+      setData(prev => [...prev, { time: prev.length * 0.004, voltage: 2 + Math.sin(tick / 2) * 0.5, timestamp: Date.now() }].slice(-500));
+      setAlphaHistory(prev => [...prev, { time: Date.now(), value: alphaValue }].slice(-30));
+      setBetaHistory(prev => [...prev, { time: Date.now(), value: betaValue }].slice(-30));
     }
+
     setStressScore(100 - newHrv);
     setSignalQuality(92);
-    return;
-    try {
-      const res = await fetch(API_URL);
-      const json: SignalResponse = await res.json();
-      setLatency(Math.round(performance.now() - start));
-
-      if (json.status === "ACQUIRING") {
-        if (status !== "ACQUIRING") {
-          stabilizationStart.current = Date.now();
-          acquisitionStart.current = Date.now();
-          setStabilizing(true);
-        }
-
-        setStatus("ACQUIRING");
-
-        if (
-          stabilizationStart.current &&
-          Date.now() - stabilizationStart.current < 3000
-        ) {
-          return; // still stabilizing
-        }
-
-        setStabilizing(false);
-
-        // Simulate data if not provided
-        const newBpm = json.bpm || Math.floor(60 + Math.random() * 20);
-        const newHrv = json.hrv || Math.floor(30 + Math.random() * 40);
-        setBpm(newBpm);
-        setHrv(newHrv);
-
-        // Cardiac specific
-        if (mode === "CARDIAC") {
-          const newQt = json.qt || 360 + Math.floor(Math.random() * 50);
-          const newSt = json.st || (Math.random() * 0.4 - 0.2);
-          setQt(newQt);
-          setSt(parseFloat(newSt.toFixed(2)));
-
-          // Generate ECG waveform
-          const value = 500 + Math.sin(Date.now() / 100) * 400 + (Math.random() * 20 - 10);
-          setData((prev) => {
-            const updated = [...prev, { 
-              time: prev.length * 0.04, // 40ms per sample
-              voltage: value / 100, // scale to mV
-              timestamp: Date.now() 
-            }];
-            return updated.slice(-200);
-          });
-
-          setBpmHistory((prev) => [...prev, { time: Date.now(), value: newBpm }].slice(-30));
-          setHrvHistory((prev) => [...prev, { time: Date.now(), value: newHrv }].slice(-30));
-        } else {
-          // Cognitive specific
-          const newAlpha = json.alpha || 0.3 + Math.random() * 0.4;
-          const newBeta = json.beta || 0.4 + Math.random() * 0.4;
-          const newTheta = json.theta || 0.2 + Math.random() * 0.3;
-          const newAttention = json.attention || 50 + Math.floor(Math.random() * 30);
-          const newMeditation = json.meditation || 50 + Math.floor(Math.random() * 30);
-          setAlpha(parseFloat(newAlpha.toFixed(2)));
-          setBeta(parseFloat(newBeta.toFixed(2)));
-          setTheta(parseFloat(newTheta.toFixed(2)));
-          setAttention(newAttention);
-          setMeditation(newMeditation);
-
-          // Generate EEG-like waveform
-          const value = 2000 + Math.sin(Date.now() / 150) * 500 + Math.sin(Date.now() / 50) * 200;
-          setData((prev) => {
-            const updated = [...prev, { 
-              time: prev.length * 0.004, // 4ms per sample
-              voltage: value / 1000, // scale to µV?
-              timestamp: Date.now() 
-            }];
-            return updated.slice(-500);
-          });
-
-          setAlphaHistory((prev) => [...prev, { time: Date.now(), value: newAlpha }].slice(-30));
-          setBetaHistory((prev) => [...prev, { time: Date.now(), value: newBeta }].slice(-30));
-        }
-
-        // Stress derived
-        const derivedStress = mode === "CARDIAC"
-          ? Math.min(100, 100 - newHrv)
-          : Math.min(100, 60 + Math.random() * 20);
-        setStressScore(Math.floor(derivedStress));
-
-        // Signal quality
-        const noise = Math.random() * 15;
-        setSignalQuality(Math.max(0, Math.min(100, 85 - noise + 5)));
-      } else {
-        setStatus("INACTIVE");
-        setData([]);
-        setBpmHistory([]);
-        setHrvHistory([]);
-        setAlphaHistory([]);
-        setBetaHistory([]);
-        setStabilizing(false);
-        acquisitionStart.current = null;
-      }
-    } catch (err) {
-      console.error(err);
-      setLatency(-1);
-      // fallback simulation
-      if (status !== "ACQUIRING") {
-        setStatus("ACQUIRING");
-        stabilizationStart.current = Date.now();
-        acquisitionStart.current = Date.now();
-        setStabilizing(true);
-      } else if (!stabilizing) {
-        // Simulate data
-        const newBpm = 60 + Math.floor(Math.random() * 20);
-        const newHrv = 40 + Math.floor(Math.random() * 30);
-        setBpm(newBpm);
-        setHrv(newHrv);
-        if (mode === "CARDIAC") {
-          setQt(360 + Math.floor(Math.random() * 50));
-          setSt(parseFloat((Math.random() * 0.4 - 0.2).toFixed(2)));
-          setData((prev) => [...prev, { 
-            time: prev.length * 0.04, 
-            voltage: (500 + Math.sin(Date.now() / 100) * 400) / 100,
-            timestamp: Date.now() 
-          }].slice(-200));
-          setBpmHistory((prev) => [...prev, { time: Date.now(), value: newBpm }].slice(-30));
-          setHrvHistory((prev) => [...prev, { time: Date.now(), value: newHrv }].slice(-30));
-        } else {
-          setAlpha(0.3 + Math.random() * 0.4);
-          setBeta(0.4 + Math.random() * 0.4);
-          setTheta(0.2 + Math.random() * 0.3);
-          setAttention(50 + Math.floor(Math.random() * 30));
-          setMeditation(50 + Math.floor(Math.random() * 30));
-          setData((prev) => [...prev, { 
-            time: prev.length * 0.004, 
-            voltage: (2000 + Math.sin(Date.now() / 150) * 500) / 1000,
-            timestamp: Date.now() 
-          }].slice(-500));
-          setAlphaHistory((prev) => [...prev, { time: Date.now(), value: alpha }].slice(-30));
-          setBetaHistory((prev) => [...prev, { time: Date.now(), value: beta }].slice(-30));
-        }
-        setStressScore(Math.floor(60 + Math.random() * 20));
-        setSignalQuality(70 + Math.floor(Math.random() * 20));
-      }
-    }
-  }, [mode, status, stabilizing, bpm, hrv, alpha, beta]);
+  }, [mode, status]);
 
   // Polling
   useEffect(() => {
