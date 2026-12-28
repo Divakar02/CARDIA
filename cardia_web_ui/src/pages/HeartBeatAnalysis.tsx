@@ -94,6 +94,13 @@ export default function HeartbeatAnalysis() {
     let isMounted = true;
     
     const fetchData = async () => {
+      const simulatedBpm = HEARTBEAT_PATTERN[patternIndexRef.current % HEARTBEAT_PATTERN.length];
+      patternIndexRef.current = (patternIndexRef.current + 1) % HEARTBEAT_PATTERN.length;
+      const simulatedVitals = { bpm: simulatedBpm, spo2: 97 + (patternIndexRef.current % 2), respiration: 14 + (patternIndexRef.current % 3), pulse_strength: 78 + (patternIndexRef.current % 7), stress_index: 24 + (patternIndexRef.current % 9), temperature: 36.5, battery: 87 };
+      setSensorConnected(false); setSimulatedMode(true); setCurrentVitals(simulatedVitals); setAlertState("normal");
+      setHeartbeatData(previous => [...previous.slice(-59), { time: (previous[previous.length-1]?.time ?? 0) + 1, bpm: simulatedBpm, spo2: simulatedVitals.spo2, stress: simulatedVitals.stress_index }]);
+      setIsLoading(false);
+      return;
       try {
         const res = await fetch(VITALS_API, { 
           cache: "no-store",
