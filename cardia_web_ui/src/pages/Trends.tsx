@@ -1,331 +1,56 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  AlertCircle,
-  CheckCircle2,
-  ArrowRight,
-  Heart,
-  Droplets,
-  Activity,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Area,
-  AreaChart,
-} from "recharts";
+import { Badge } from "@/components/ui/badge";
+import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, Droplets, HeartPulse, Info, ShieldCheck, Sparkles, TrendingUp, Waves } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-// Mock data - weekly
-const weeklyData = [
-  { day: "Mon", bp: 132, glucose: 105, hr: 72 },
-  { day: "Tue", bp: 135, glucose: 112, hr: 75 },
-  { day: "Wed", bp: 130, glucose: 108, hr: 71 },
-  { day: "Thu", bp: 138, glucose: 115, hr: 78 },
-  { day: "Fri", bp: 136, glucose: 110, hr: 74 },
-  { day: "Sat", bp: 134, glucose: 107, hr: 76 },
-  { day: "Sun", bp: 138, glucose: 110, hr: 78 },
+type Range = "weekly" | "monthly";
+const weekly = [
+ {label:"Mon",bp:124,glucose:101,hr:68,steps:6100},{label:"Tue",bp:127,glucose:104,hr:71,steps:7200},
+ {label:"Wed",bp:125,glucose:102,hr:69,steps:5400},{label:"Thu",bp:130,glucose:107,hr:74,steps:4800},
+ {label:"Fri",bp:128,glucose:105,hr:72,steps:6800},{label:"Sat",bp:126,glucose:103,hr:70,steps:8100},
+ {label:"Sun",bp:129,glucose:106,hr:73,steps:7500},
 ];
-
-// Mock data - monthly
-const monthlyData = [
-  { week: "Week 1", bp: 130, glucose: 102, hr: 70 },
-  { week: "Week 2", bp: 133, glucose: 108, hr: 73 },
-  { week: "Week 3", bp: 135, glucose: 112, hr: 75 },
-  { week: "Week 4", bp: 138, glucose: 110, hr: 78 },
+const monthly = [
+ {label:"Week 1",bp:123,glucose:99,hr:67,steps:5900},{label:"Week 2",bp:125,glucose:102,hr:69,steps:6400},
+ {label:"Week 3",bp:127,glucose:104,hr:71,steps:6100},{label:"Week 4",bp:129,glucose:106,hr:73,steps:6800},
 ];
-
-const trendComparisons = [
-  {
-    metric: "Blood Pressure",
-    icon: Heart,
-    current: 138,
-    previous: 130,
-    unit: "mmHg",
-    change: "+6%",
-    trend: "up",
-    status: "warning",
-    note: "Upward trend detected over 2 weeks",
-  },
-  {
-    metric: "Fasting Glucose",
-    icon: Droplets,
-    current: 110,
-    previous: 105,
-    unit: "mg/dL",
-    change: "+5%",
-    trend: "up",
-    status: "stable",
-    note: "Within pre-diabetic range, monitor closely",
-  },
-  {
-    metric: "Resting Heart Rate",
-    icon: Activity,
-    current: 78,
-    previous: 72,
-    unit: "bpm",
-    change: "+8%",
-    trend: "up",
-    status: "safe",
-    note: "Slightly elevated, within normal range",
-  },
+const metrics = [
+ {key:"bp",label:"Systolic pressure",unit:"mmHg",icon:HeartPulse,color:"#0891b2",description:"Illustrative systolic readings",value:"129",change:"+4.9%",direction:"up"},
+ {key:"glucose",label:"Fasting glucose",unit:"mg/dL",icon:Droplets,color:"#8b5cf6",description:"Illustrative fasting samples",value:"106",change:"+7.1%",direction:"up"},
+ {key:"hr",label:"Resting heart rate",unit:"bpm",icon:Activity,color:"#e11d48",description:"Illustrative resting samples",value:"73",change:"+8.9%",direction:"up"},
 ];
-
-const insights = [
-  {
-    type: "change",
-    title: "What Changed This Week?",
-    items: [
-      "Blood pressure increased by 6% compared to last week",
-      "Activity levels dropped by 15% (fewer steps logged)",
-      "Salt intake reported as 'high' on 3 days",
-    ],
-  },
-  {
-    type: "reason",
-    title: "Why Was The Plan Updated?",
-    items: [
-      "AHA guidelines recommend lifestyle intervention when BP exceeds 130/80",
-      "Reduced activity correlates with elevated BP readings",
-      "Salt reduction added as priority care task",
-    ],
-  },
-];
-
-export default function Trends() {
-  const [timeRange, setTimeRange] = useState<"weekly" | "monthly">("weekly");
-  const data = timeRange === "weekly" ? weeklyData : monthlyData;
-  const xKey = timeRange === "weekly" ? "day" : "week";
-
-  return (
-    <AppLayout>
-      <div className="space-y-6 animate-fade-in">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold">Trends & Insights</h1>
-            <p className="text-muted-foreground">
-              Analyze your health patterns and understand care plan changes
-            </p>
-          </div>
-          <Tabs value={timeRange} onValueChange={(v) => setTimeRange(v as "weekly" | "monthly")}>
-            <TabsList>
-              <TabsTrigger value="weekly">Weekly</TabsTrigger>
-              <TabsTrigger value="monthly">Monthly</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-
-        {/* Main Charts */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Blood Pressure Chart */}
-          <Card className="shadow-card">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Heart className="w-5 h-5 text-chart-1" />
-                Blood Pressure (Systolic)
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data}>
-                    <defs>
-                      <linearGradient id="bpGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis dataKey={xKey} className="text-xs" />
-                    <YAxis domain={[120, 150]} className="text-xs" />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "8px",
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="bp"
-                      stroke="hsl(var(--chart-1))"
-                      strokeWidth={2}
-                      fill="url(#bpGradient)"
-                      animationDuration={1000}
-                    />
-                    {/* Threshold line */}
-                    <Line
-                      type="monotone"
-                      dataKey={() => 140}
-                      stroke="hsl(var(--destructive))"
-                      strokeDasharray="5 5"
-                      strokeWidth={1}
-                      dot={false}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                Dashed line indicates clinical threshold (140 mmHg)
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Glucose Chart */}
-          <Card className="shadow-card">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Droplets className="w-5 h-5 text-chart-2" />
-                Fasting Glucose
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data}>
-                    <defs>
-                      <linearGradient id="glucoseGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis dataKey={xKey} className="text-xs" />
-                    <YAxis domain={[90, 130]} className="text-xs" />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "8px",
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="glucose"
-                      stroke="hsl(var(--chart-2))"
-                      strokeWidth={2}
-                      fill="url(#glucoseGradient)"
-                      animationDuration={1000}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey={() => 126}
-                      stroke="hsl(var(--destructive))"
-                      strokeDasharray="5 5"
-                      strokeWidth={1}
-                      dot={false}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                Dashed line indicates diabetes threshold (126 mg/dL)
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Trend Comparisons */}
-        <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-primary" />
-              Trend Comparisons
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 md:grid-cols-3">
-              {trendComparisons.map((item) => (
-                <div
-                  key={item.metric}
-                  className={cn(
-                    "p-4 rounded-xl border transition-all duration-300 hover:shadow-soft",
-                    item.status === "warning" && "border-warning/30 bg-warning/5",
-                    item.status === "stable" && "border-border bg-secondary/30",
-                    item.status === "safe" && "border-success/30 bg-success/5"
-                  )}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <item.icon className="w-5 h-5 text-muted-foreground" />
-                      <span className="font-medium text-sm">{item.metric}</span>
-                    </div>
-                    {item.trend === "up" && <TrendingUp className="w-4 h-4 text-warning" />}
-                    {item.trend === "down" && <TrendingDown className="w-4 h-4 text-success" />}
-                    {item.trend === "stable" && <Minus className="w-4 h-4 text-muted-foreground" />}
-                  </div>
-
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-bold">{item.current}</span>
-                    <span className="text-sm text-muted-foreground">{item.unit}</span>
-                  </div>
-
-                  <div className="flex items-center gap-2 mt-2 text-sm">
-                    <span className="text-muted-foreground">vs {item.previous}</span>
-                    <ArrowRight className="w-3 h-3" />
-                    <span className={cn(
-                      item.status === "warning" && "text-warning",
-                      item.status === "safe" && "text-success"
-                    )}>
-                      {item.change}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-muted-foreground mt-3 pt-3 border-t">
-                    {item.note}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Insight Panels */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          {insights.map((insight) => (
-            <Card key={insight.type} className="shadow-card">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  {insight.type === "change" ? (
-                    <AlertCircle className="w-5 h-5 text-warning" />
-                  ) : (
-                    <CheckCircle2 className="w-5 h-5 text-primary" />
-                  )}
-                  {insight.title}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-3">
-                  {insight.items.map((item, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <div className={cn(
-                        "w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium flex-shrink-0",
-                        insight.type === "change" 
-                          ? "bg-warning/10 text-warning"
-                          : "bg-primary/10 text-primary"
-                      )}>
-                        {i + 1}
-                      </div>
-                      <span className="text-sm">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-    </AppLayout>
-  );
+const tooltipStyle={border:"1px solid hsl(var(--border))",borderRadius:14,background:"hsl(var(--card))",fontSize:12,boxShadow:"0 12px 35px rgba(15,23,42,.12)"};
+export default function Trends(){
+ const [range,setRange]=useState<Range>("weekly");
+ const [metric,setMetric]=useState<"bp"|"glucose"|"hr">("bp");
+ const data=range==="weekly"?weekly:monthly;
+ const selected=metrics.find(m=>m.key===metric)!;
+ const average=useMemo(()=>Math.round(data.reduce((s,p)=>s+p[metric],0)/data.length),[data,metric]);
+ const delta=data[data.length-1][metric]-data[0][metric];
+ return <AppLayout>
+  <div className="space-y-6">
+   <section className="relative overflow-hidden rounded-[26px] border border-slate-200/70 bg-gradient-to-br from-white via-cyan-50/70 to-blue-50/60 p-6 shadow-sm dark:border-white/10 dark:from-slate-900 dark:via-cyan-950/30 dark:to-blue-950/20 sm:p-8">
+    <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl"/>
+    <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+     <div><div className="flex items-center gap-2 text-[10px] font-bold tracking-[.2em] text-cyan-700 dark:text-cyan-300"><TrendingUp className="h-3.5 w-3.5"/> PATTERN EXPLORER</div><h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Understand the shape of your data.</h2><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500 dark:text-slate-400">Explore fictional readings across time, compare sample metrics and inspect how a monitoring summary could be presented.</p></div>
+     <div className="flex flex-wrap items-center gap-2"><Badge className="border-0 bg-cyan-700 text-white">SIMULATED DATA</Badge><Tabs value={range} onValueChange={v=>setRange(v as Range)}><TabsList className="bg-white/80 dark:bg-slate-900/70"><TabsTrigger value="weekly">7 days</TabsTrigger><TabsTrigger value="monthly">4 weeks</TabsTrigger></TabsList></Tabs></div>
+    </div>
+   </section>
+   <div className="grid gap-4 md:grid-cols-3">
+    {metrics.map(m=>{const I=m.icon;return <button key={m.key} onClick={()=>setMetric(m.key as typeof metric)} className={`rounded-2xl border p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${metric===m.key?"border-cyan-400 bg-cyan-50/60 ring-2 ring-cyan-500/10 dark:bg-cyan-400/10":"border-slate-200/70 bg-white dark:border-white/10 dark:bg-slate-900"}`}><div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">{m.label}</span><I className="h-4 w-4" style={{color:m.color}}/></div><div className="mt-4 flex items-baseline gap-1.5"><span className="text-3xl font-bold tracking-tight">{m.value}</span><span className="text-xs text-slate-400">{m.unit}</span></div><div className="mt-2 flex items-center justify-between text-[11px]"><span className="text-slate-400">{m.description}</span><span className="font-semibold text-amber-600">{m.change}</span></div></button>})}
+   </div>
+   <div className="grid gap-5 xl:grid-cols-[1.45fr_.75fr]">
+    <Card className="overflow-hidden border-slate-200/70 shadow-sm dark:border-white/10"><CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3"><div><CardTitle className="text-base">{selected.label} trend</CardTitle><p className="mt-1 text-xs text-slate-400">Synthetic samples · {range==="weekly"?"daily":"weekly"} aggregation</p></div><Badge variant="outline">DEMO TRACE</Badge></CardHeader><CardContent><div className="mb-4 flex items-end gap-2"><span className="text-4xl font-bold">{average}</span><span className="pb-1 text-xs text-slate-400">{selected.unit} average</span><span className={`ml-auto flex items-center gap-1 pb-1 text-xs font-semibold ${delta>0?"text-amber-600":"text-emerald-600"}`}>{delta>0?<ArrowUpRight className="h-3.5 w-3.5"/>:<ArrowDownRight className="h-3.5 w-3.5"/>}{Math.abs(delta)} across period</span></div><div className="h-[280px] w-full"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data} margin={{top:8,right:8,left:-20,bottom:0}}><defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={selected.color} stopOpacity={.25}/><stop offset="95%" stopColor={selected.color} stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 5" vertical={false} stroke="hsl(var(--border))"/><XAxis dataKey="label" tickLine={false} axisLine={false} tick={{fontSize:11,fill:"#94a3b8"}} dy={10}/><YAxis tickLine={false} axisLine={false} tick={{fontSize:11,fill:"#94a3b8"}} domain={["dataMin - 5","dataMax + 5"]}/><Tooltip contentStyle={tooltipStyle}/><Area type="monotone" dataKey={metric} stroke={selected.color} strokeWidth={2.5} fill="url(#trendFill)" activeDot={{r:5,strokeWidth:3,stroke:"white"}}/></AreaChart></ResponsiveContainer></div><div className="mt-3 flex flex-wrap items-center gap-4 text-[10px] text-slate-400"><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{background:selected.color}}/> {selected.label}</span><span>Values are illustrative, not clinical thresholds.</span></div></CardContent></Card>
+    <Card className="border-slate-200/70 shadow-sm dark:border-white/10"><CardHeader><CardTitle className="text-base">Activity context</CardTitle><p className="text-xs text-slate-400">Sample movement volume</p></CardHeader><CardContent><div className="mb-5 flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-400/10"><Waves className="h-5 w-5"/></div><div><div className="text-2xl font-bold">{Math.round(data.reduce((s,p)=>s+p.steps,0)/data.length).toLocaleString()}</div><div className="text-[11px] text-slate-400">average steps / day (sample)</div></div></div><div className="h-[190px]"><ResponsiveContainer width="100%" height="100%"><LineChart data={data}><CartesianGrid strokeDasharray="3 5" vertical={false} stroke="hsl(var(--border))"/><XAxis dataKey="label" tickLine={false} axisLine={false} tick={{fontSize:10,fill:"#94a3b8"}}/><YAxis hide/><Tooltip contentStyle={tooltipStyle}/><Line type="monotone" dataKey="steps" stroke="#8b5cf6" strokeWidth={2.5} dot={{r:3,fill:"#8b5cf6"}}/></LineChart></ResponsiveContainer></div><div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500 dark:bg-white/5">Activity values are sample context only. No phone pedometer or wearable is connected.</div></CardContent></Card>
+   </div>
+   <div className="grid gap-5 lg:grid-cols-2">
+    <Card className="border-slate-200/70 shadow-sm dark:border-white/10"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Sparkles className="h-4 w-4 text-cyan-600"/>What changed in this sample?</CardTitle><p className="text-xs text-slate-400">Rule-generated observations, not AI conclusions.</p></CardHeader><CardContent className="space-y-3">{["Systolic sample values vary by 5 mmHg across the selected period.","The resting heart-rate sample changes gradually between observations.","Movement samples vary by day; context is not available for each reading."].map((s,i)=><div key={i} className="flex gap-3 rounded-xl border border-slate-100 p-3 text-xs leading-5 dark:border-white/10"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-[10px] font-bold text-cyan-700 dark:bg-cyan-400/10 dark:text-cyan-300">0{i+1}</span>{s}</div>)}</CardContent></Card>
+    <Card className="border-slate-200/70 shadow-sm dark:border-white/10"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><ShieldCheck className="h-4 w-4 text-emerald-600"/>How to read this page</CardTitle></CardHeader><CardContent className="space-y-3 text-xs leading-6 text-slate-500 dark:text-slate-400"><p>Trend cards and charts are generated from a fixed synthetic dataset so the public demo works without sensors, accounts or external APIs.</p><p>Changes shown here are descriptive differences between sample points. They do not indicate a diagnosis, deterioration or treatment requirement.</p><div className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-amber-900 dark:bg-amber-400/10 dark:text-amber-100"><Info className="mt-0.5 h-4 w-4 shrink-0"/><span>Prototype only. Do not use these values to make healthcare decisions.</span></div></CardContent></Card>
+   </div>
+   <div className="flex items-center justify-between border-t border-slate-200 pt-4 text-[11px] text-slate-400 dark:border-white/10"><span className="flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5"/> Sample period · {range==="weekly"?"7 daily observations":"4 weekly observations"}</span><span>Local demonstration · No external data sent</span></div>
+  </div>
+ </AppLayout>;
 }
