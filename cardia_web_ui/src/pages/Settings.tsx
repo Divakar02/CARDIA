@@ -26,6 +26,7 @@ import {
   Database,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { resetDemoState } from "@/lib/demoData";
 
 export default function Settings() {
   const { toast } = useToast();
@@ -35,6 +36,7 @@ export default function Settings() {
   const [reduceMotion, setReduceMotion] = useState(false);
 
   const resetDemoData = () => {
+    resetDemoState();
     toast({
       title: "Demo Data Reset",
       description: "All mock data has been reset to default values.",
