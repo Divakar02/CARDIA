@@ -10,7 +10,7 @@
 //      using a functional state update instead of reading the outer state.
 //   2. `camera_list` message type (server also broadcasts this to everyone)
 //      is now handled the same way as `control_response` for scan results.
-//   3. Guarded WebSocket sends so we don't throw when `ws` is stale right
+//   3. Kept camera and alert interactions local to the synthetic prototype.
 //      after a reconnect.
 //   4. Minor null-safety: `cameraSource` is now always treated as a string
 //      before calling `.includes` / `.length`.
@@ -59,20 +59,12 @@ interface Alert {
   acknowledged: boolean;
 }
 
-interface WebSocketMessage {
-  type: string;
-  timestamp: string;
-  data: any;
-}
-
 const VisionGuard: React.FC = () => {
 
-  const SIMBRIDGE_API = "http://10.203.23.150:9090";
+  // Public prototype: all camera and emergency actions are local simulations.
 
-  // WebSocket connection state
-  const [ws, setWs] = useState<WebSocket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState('Disconnected');
+  const [connectionStatus, setConnectionStatus] = useState('Simulation mode');
 
   // System state
   const [systemActive, setSystemActive] = useState(false);
@@ -116,18 +108,6 @@ const VisionGuard: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const fullscreenRef = useRef<HTMLDivElement>(null);
 
-  // Refs
-  const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
-  const messageQueueRef = useRef<any[]>([]);
-  const isMountedRef = useRef(true);
-
-  // Keep a ref in sync with the ws state so sendWebSocketMessage always sees
-  // the latest socket, even inside stale closures.
-  useEffect(() => {
-    wsRef.current = ws;
-  }, [ws]);
-
   // FIX: auto-dismiss timer for the emergency modal, moved to a proper
   // top-level useEffect. The original called `useEffect(...)` conditionally
   // from inside JSX (`{showEmergencyModal && ( useEffect(...) )}`), which
@@ -161,230 +141,59 @@ const VisionGuard: React.FC = () => {
     }
   }, []);
 
-  // WebSocket connection management
-  const connectWebSocket = useCallback(() => {
-    if (!isMountedRef.current) return;
-
-    const wsUrl = 'ws://localhost:8765';
-    const websocket = new WebSocket(wsUrl);
-
-    websocket.onopen = () => {
-      console.log('WebSocket connected');
-      setIsConnected(true);
-      setConnectionStatus('Connected');
-
-      // Process any queued messages
-      while (messageQueueRef.current.length > 0) {
-        const message = messageQueueRef.current.shift();
-        websocket.send(JSON.stringify(message));
-      }
-
-      // Request camera list shortly after connecting
-      setTimeout(() => {
-        websocket.send(JSON.stringify({
-          type: 'control',
-          data: { command: 'scan_cameras' }
-        }));
-        setIsScanningCameras(true);
-      }, 500);
-    };
-
-    websocket.onmessage = (event) => {
-      try {
-        const message: WebSocketMessage = JSON.parse(event.data);
-        handleWebSocketMessage(message);
-      } catch (error) {
-        console.error('Error parsing WebSocket message:', error);
-      }
-    };
-
-    websocket.onerror = (error) => {
-      console.error('WebSocket error:', error);
-      setIsConnected(false);
-      setConnectionStatus('Error');
-    };
-
-    websocket.onclose = () => {
-      setIsConnected(false);
-      setConnectionStatus('Disconnected');
-
-      // Attempt to reconnect after 3 seconds
-      if (isMountedRef.current) {
-        reconnectTimeoutRef.current = setTimeout(() => {
-          connectWebSocket();
-        }, 3000);
-      }
-    };
-
-    setWs(websocket);
-  }, []);
-
-  const sendWebSocketMessage = useCallback((message: any) => {
-    const socket = wsRef.current;
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify(message));
-    } else {
-      messageQueueRef.current.push(message);
-    }
-  }, []);
-
-  const handleWebSocketMessage = useCallback((message: WebSocketMessage) => {
-    switch (message.type) {
-      case 'connection':
-        console.log('Connection established');
-        if (message.data.camera_source) {
-          setCameraSource(String(message.data.camera_source));
-          setSelectedCameraId(String(message.data.camera_source));
-        }
-        if (message.data.camera_error) {
-          setCameraError(message.data.camera_error);
-        }
-        if (message.data.camera_resolution) {
-          setCameraResolution(message.data.camera_resolution);
-        }
-        if (message.data.camera_fps) {
-          setCameraFps(message.data.camera_fps);
-        }
-        setCameraActive(message.data.camera_active || false);
-        setSystemActive(message.data.system_active || false);
-        break;
-
-      case 'camera_list':
-        if (message.data.cameras) {
-          applyCameraList(message.data.cameras);
-        }
-        break;
-
-      case 'detection':
-        const detectionData = message.data;
-        // FIX: previously metrics/frame only updated when person_detected
-        // was true. The backend now always sends a frame_preview, so mirror
-        // that here -- update metrics/preview whenever data is present,
-        // regardless of detection status, so the feed never appears frozen.
-        setCurrentMetrics(prev => ({
-          torsoAngle: detectionData.metrics?.torso_angle ?? prev.torsoAngle ?? 0,
-          heightRatio: detectionData.metrics?.height_ratio ?? prev.heightRatio ?? 1.0,
-          velocity: detectionData.metrics?.velocity ?? prev.velocity ?? 0,
-          confidence: detectionData.metrics?.confidence ?? prev.confidence ?? 0,
-          fps: detectionData.metrics?.fps ?? prev.fps ?? 0,
-          timestamp: detectionData.metrics?.timestamp ?? prev.timestamp ?? new Date().toISOString(),
-        }));
-
-        if (detectionData.state) {
-          setFallState(detectionData.state);
-        }
-
-        if (detectionData.frame_preview) {
-          setFramePreview(`data:image/jpeg;base64,${detectionData.frame_preview}`);
-        }
-        break;
-
-      case 'system_status':
-        const statusData = message.data;
-        setSystemActive(statusData.system_active);
-        setCameraActive(statusData.camera_active);
-        if (statusData.camera_source) {
-          setCameraSource(String(statusData.camera_source));
-        }
-        setCameraError(statusData.camera_error || null);
-        break;
-
-      case 'camera_status':
-        const camData = message.data;
-        setCameraActive(camData.active);
-        if (camData.source) {
-          setCameraSource(String(camData.source));
-        }
-        if (camData.resolution) {
-          setCameraResolution(camData.resolution);
-        }
-        if (camData.fps) {
-          setCameraFps(camData.fps);
-        }
-        setCameraError(camData.error || null);
-        setIsChangingCamera(false);
-        break;
-
-      case 'alert':
-        const newAlert = message.data as Alert;
-        setAlerts(prev => [newAlert, ...prev.slice(0, 9)]);
-
-        if (newAlert.level === 'CRITICAL' && !newAlert.acknowledged) {
-          setShowEmergencyModal(true);
-        }
-        break;
-
-      case 'control_response':
-        console.log('Control response:', message.data);
-        if (message.data.command === 'change_camera') {
-          setIsChangingCamera(false);
-          if (message.data.status === 'error') {
-            setCameraError(message.data.message);
-          }
-        } else if (message.data.command === 'scan_cameras') {
-          if (message.data.cameras) {
-            applyCameraList(message.data.cameras);
-          } else {
-            setIsScanningCameras(false);
-          }
-        } else if (message.data.command === 'start_camera' && message.data.status === 'error') {
-          setCameraError(message.data.message);
-        }
-        break;
-    }
-  }, [applyCameraList]);
-
-  // Initialize WebSocket connection
+  // The public prototype uses local demo state only; no WebSocket is created.
   useEffect(() => {
-    isMountedRef.current = true;
-    connectWebSocket();
-
-    return () => {
-      isMountedRef.current = false;
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-      }
-      wsRef.current?.close();
-    };
-  }, [connectWebSocket]);
+    setIsConnected(false);
+    setConnectionStatus('Simulation mode');
+    applyCameraList([
+      { index: 0, name: 'Synthetic camera feed', backend: 'DEMO', resolution: '1280x720', fps: 30, is_default: true },
+      { index: 1, name: 'Low-light demo profile', backend: 'DEMO', resolution: '960x540', fps: 24, is_default: false },
+    ]);
+    setFallState('STANDING');
+  }, [applyCameraList]);
 
   // Scan for cameras
   const scanForCameras = () => {
     setIsScanningCameras(true);
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'scan_cameras' }
-    });
+    applyCameraList([
+      { index: 0, name: 'Synthetic camera feed', backend: 'DEMO', resolution: '1280x720', fps: 30, is_default: true },
+      { index: 1, name: 'Low-light demo profile', backend: 'DEMO', resolution: '960x540', fps: 24, is_default: false },
+    ]);
+    setCameraError(null);
+    setAlerts(prev => [{ id: Date.now(), personId: 1, level: 'NORMAL', message: 'Synthetic camera profiles refreshed locally.', timestamp: new Date().toISOString(), acknowledged: true }, ...prev.slice(0, 9)]);
   };
 
   // Control functions
   const startSystem = () => {
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'start_system' }
-    });
+    setSystemActive(true);
+    setFallState('STANDING');
+    setCurrentMetrics({ torsoAngle: 4, heightRatio: 0.98, velocity: 0.02, confidence: 0.91, fps: 30, timestamp: new Date().toISOString() });
+    setAlerts(prev => [{ id: Date.now(), personId: 1, level: 'NORMAL', message: 'Local fall-monitoring simulation started. No camera analysis is running.', timestamp: new Date().toISOString(), acknowledged: true }, ...prev.slice(0, 9)]);
   };
 
   const stopSystem = () => {
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'stop_system' }
-    });
+    setSystemActive(false);
+    setCameraActive(false);
+    setFallState('UNKNOWN');
+    setCameraFps(0);
+    setCameraResolution('');
+    setFramePreview(null);
   };
 
   const startCamera = () => {
     setCameraError(null);
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'start_camera' }
-    });
+    setCameraActive(true);
+    setCameraResolution('1280x720 · synthetic');
+    setCameraFps(30);
+    setFramePreview(null);
+    setAlerts(prev => [{ id: Date.now(), personId: 1, level: 'NORMAL', message: 'Synthetic camera preview enabled. No video is captured.', timestamp: new Date().toISOString(), acknowledged: true }, ...prev.slice(0, 9)]);
   };
 
   const stopCamera = () => {
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'stop_camera' }
-    });
+    setCameraActive(false);
+    setCameraResolution('');
+    setCameraFps(0);
+    setFramePreview(null);
   };
 
   const changeCamera = () => {
@@ -401,11 +210,13 @@ const VisionGuard: React.FC = () => {
 
     setIsChangingCamera(true);
     setCameraError(null);
-
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'change_camera', source }
-    });
+    setCameraSource(String(source));
+    setCameraActive(false);
+    setFramePreview(null);
+    setCameraResolution('');
+    setCameraFps(0);
+    setIsChangingCamera(false);
+    setAlerts(prev => [{ id: Date.now(), personId: 1, level: 'NORMAL', message: 'Synthetic camera profile changed locally.', timestamp: new Date().toISOString(), acknowledged: true }, ...prev.slice(0, 9)]);
   };
 
   const toggleFullscreen = () => {
@@ -425,76 +236,14 @@ const VisionGuard: React.FC = () => {
 
   // API Functions with enhanced error handling
   const makeEmergencyCall = async () => {
-    try {
-      console.log('Attempting to make call to:', SIMBRIDGE_API + '/make-call');
-      const response = await fetch(SIMBRIDGE_API + '/make-call', {
-        method: 'POST',
-        mode: 'cors',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ number: "+918072308338" })
-      });
-
-      const data = await response.text();
-      console.log('Call response:', response.status, data);
-
-      if (response.ok) {
-        alert('✅ Emergency call initiated to Care Taker');
-        setAlerts(prev => [{
-          id: Date.now(),
-          personId: 1,
-          level: 'WARNING',
-          message: 'Emergency call initiated to care taker',
-          timestamp: new Date().toISOString(),
-          acknowledged: false
-        }, ...prev.slice(0, 9)]);
-      } else {
-        alert(`❌ Failed to initiate emergency call: ${response.status} - ${data}`);
-      }
-    } catch (error) {
-      console.error('Error making emergency call:', error);
-      alert(`❌ Error making emergency call: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
+    alert('Prototype simulation: no phone call was placed.');
+    setAlerts(prev => [{ id: Date.now(), personId: 1, level: 'WARNING', message: 'Demo emergency-call action simulated; no call placed.', timestamp: new Date().toISOString(), acknowledged: false }, ...prev.slice(0, 9)]);
   };
 
   const sendBulkSMS = async (numbers: string[], message: string) => {
-    const results = [];
-    for (const number of numbers) {
-      try {
-        console.log(`Sending SMS to ${number}`);
-        const response = await fetch(SIMBRIDGE_API + "/send-sms", {
-          method: 'POST',
-          mode: 'cors',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            number: number.trim(),
-            message: message
-          })
-        });
-
-        const data = await response.text();
-        results.push({
-          number,
-          success: response.ok,
-          status: response.status,
-          data: data
-        });
-
-        // Small delay to avoid rate limiting
-        await new Promise(resolve => setTimeout(resolve, 2000));
-      } catch (error) {
-        results.push({
-          number,
-          success: false,
-          error: error instanceof Error ? error.message : 'Unknown error'
-        });
-      }
-    }
-
-    return results;
+    // Public prototype safety: never call the SIMBridge or a real phone number.
+    void message;
+    return numbers.map(number => ({ number, success: true, status: 200, data: "SIMULATED — no SMS sent" }));
   };
 
   const sendLocationAlert = async () => {
@@ -504,23 +253,8 @@ const VisionGuard: React.FC = () => {
       return;
     }
 
-    let locationMessage = "Location unavailable";
-    try {
-      if (navigator.geolocation) {
-        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: true,
-            timeout: 5000,
-            maximumAge: 0
-          });
-        });
-
-        locationMessage = `Current Location: https://maps.google.com/?q=${position.coords.latitude},${position.coords.longitude}`;
-      }
-    } catch (error) {
-      console.log('Geolocation error:', error);
-      locationMessage = "Current Location: 123 Main St, Care Facility. Coordinates: 40.7128° N, 74.0060° W";
-    }
+    // Never request or disclose the visitor's real location in a public demo.
+    const locationMessage = "Location unavailable in prototype simulation";
 
     const message = `${smsMessage}\n\n📍 ${locationMessage}`;
 
@@ -530,12 +264,12 @@ const VisionGuard: React.FC = () => {
     const failedCount = results.filter(r => !r.success).length;
 
     if (failedCount === 0) {
-      alert(`✅ Location alerts sent successfully to ${successCount} recipient(s)`);
+      alert(`✅ Location alert simulated for ${successCount} recipient(s) — no SMS sent`);
       setAlerts(prev => [{
         id: Date.now(),
         personId: 1,
         level: 'WARNING',
-        message: `Location shared with ${successCount} caregiver(s)`,
+        message: `Location alert simulated for ${successCount} caregiver(s) — no location was shared.`,
         timestamp: new Date().toISOString(),
         acknowledged: false
       }, ...prev.slice(0, 9)]);
@@ -562,12 +296,12 @@ const VisionGuard: React.FC = () => {
     const failedCount = results.filter(r => !r.success).length;
 
     if (failedCount === 0) {
-      alert(`✅ Alerts sent successfully to ${successCount} caregiver(s)`);
+      alert(`✅ Caregiver alert simulated for ${successCount} recipient(s) — no SMS sent`);
       setAlerts(prev => [{
         id: Date.now(),
         personId: 1,
         level: 'CRITICAL',
-        message: `Emergency alert sent to ${successCount} caregiver(s)`,
+        message: `Emergency alert simulated for ${successCount} caregiver(s) — no message was sent.`,
         timestamp: new Date().toISOString(),
         acknowledged: false
       }, ...prev.slice(0, 9)]);
@@ -590,11 +324,6 @@ const VisionGuard: React.FC = () => {
   };
 
   const acknowledgeAlert = (alertId: number) => {
-    sendWebSocketMessage({
-      type: 'control',
-      data: { command: 'acknowledge_alert', alert_id: alertId }
-    });
-
     setAlerts(prev => prev.map(alert =>
       alert.id === alertId ? { ...alert, acknowledged: true } : alert
     ));
@@ -652,7 +381,7 @@ const VisionGuard: React.FC = () => {
             <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
               <span>Professional monitoring system</span>
               <div className="flex items-center ml-2">
-                <div className={`w-2 h-2 rounded-full mr-2 ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`}></div>
+                <div className={`w-2 h-2 rounded-full mr-2 ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></div>
                 <span className={isConnected ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-red-600 dark:text-red-400 font-medium'}>
                   {connectionStatus}
                 </span>
@@ -697,7 +426,7 @@ const VisionGuard: React.FC = () => {
                   <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
                     <Camera className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                   </div>
-                  <h2 className="font-semibold text-gray-900 dark:text-white">Live Camera Feed</h2>
+                  <h2 className="font-semibold text-gray-900 dark:text-white">Camera Preview · Simulation</h2>
                   <div className={`px-3 py-1 rounded-full text-xs font-medium flex items-center space-x-1 ${
                     cameraActive
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
@@ -763,7 +492,7 @@ const VisionGuard: React.FC = () => {
                     </div>
                   </div>
                   <p className="text-gray-400 text-lg">
-                    {cameraActive ? 'Waiting for camera feed...' : 'Camera is not active'}
+                    {cameraActive ? 'Synthetic camera simulation active — no video is captured.' : 'Camera simulation is not active'}
                   </p>
                   {cameraError && (
                     <div className="mt-4 px-4 py-2 bg-red-500/20 border border-red-500/30 rounded-lg">
@@ -922,7 +651,7 @@ const VisionGuard: React.FC = () => {
                         type="text"
                         value={customCameraUrl}
                         onChange={(e) => setCustomCameraUrl(e.target.value)}
-                        placeholder="rtsp://192.168.1.100:554/stream"
+                        placeholder="Enter a label for this demo camera"
                         className="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       />
                     </div>
@@ -960,7 +689,7 @@ const VisionGuard: React.FC = () => {
                 {/* Apply Button */}
                 <button
                   onClick={changeCamera}
-                  disabled={!isConnected || isChangingCamera || isScanningCameras || (showCustomInput && !customCameraUrl.trim())}
+                  disabled={isChangingCamera || isScanningCameras || (showCustomInput && !customCameraUrl.trim())}
                   className="w-full px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 disabled:from-gray-400 disabled:to-gray-500 rounded-lg text-white font-medium transition-all shadow-md flex items-center justify-center space-x-2"
                 >
                   {isChangingCamera ? (
@@ -1113,8 +842,8 @@ const VisionGuard: React.FC = () => {
                 <span className="text-gray-600 dark:text-gray-400">Connection</span>
                 <div className="flex items-center space-x-2">
                   <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`}></div>
-                  <span className={`font-medium ${isConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
-                    {isConnected ? 'Connected' : 'Disconnected'}
+                  <span className={`font-medium ${isConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                    {connectionStatus}
                   </span>
                 </div>
               </div>

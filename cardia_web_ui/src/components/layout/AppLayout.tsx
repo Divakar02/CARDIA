@@ -1,639 +1,157 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { cn } from "@/lib/utils";
 import {
-  LayoutDashboard,
-  FileInput,
-  TrendingUp,
-  History,
-  Heart,
-  Settings,
-  Menu,
-  X,
-  Wifi,
-  WifiOff,
-  Globe,
-  User,
-  GitCompare,
-  BookOpen,
-  Pill,
-  UserCircle,
-  Bell,
-  ChevronRight,
-  HeartPulse,
-  HeartHandshake,
-  Eye,
-  Vibrate,
-  Computer,
-  LucideVibrate,
-  AlertTriangle,
-  Phone,
-  MessageSquare,
-  Navigation,
-  Info,
-  XCircle,
+  Activity, AlertTriangle, ArrowUpRight, Bell, BookOpen, BrainCircuit,
+  CalendarClock, ChartNoAxesCombined, ChevronRight, CircleHelp, Command,
+  FileHeart, HeartPulse, LayoutDashboard, Menu, Pill, Radio, Settings2,
+  ShieldCheck, Sparkles, UserRound, Vibrate, Video, X, Zap,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
-const navigation = [
-
-  { name: "Meddy Buddy", href: "/meddybuddy", icon: HeartHandshake },
-
-
-  { name: "Heartbeat Detector", href: "/heartbeat", icon: HeartPulse },
-    { name: "Heartbeat Stimulation", href: "/log-input", icon: Computer },
-    { name: "Heartbeat Insights", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Seizure Detector", href: "/seizure", icon: Vibrate },
-  { name: "Fall Detector", href: "/visionguard", icon: Eye },
-
-  // { name: "Trends & Insights", href: "/trends", icon: TrendingUp },
-
-  { name: "Care Plan History", href: "/history", icon: History },
-  { name: "Plan Comparison", href: "/comparison", icon: GitCompare },
-
-  { name: "Guidelines", href: "/guidelines", icon: BookOpen },
-
-
-  { name: "Medication Reminder", href: "/medications", icon: Pill },
-  { name: "Patient Profile", href: "/profile", icon: UserCircle },
-  { name: "Settings & Safety", href: "/settings", icon: Settings },
-
+const groups = [
+  {
+    label: "OVERVIEW",
+    items: [
+      { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+      { label: "Trends & insights", path: "/trends", icon: ChartNoAxesCombined },
+      { label: "Care plan history", path: "/history", icon: FileHeart },
+      { label: "Compare care plans", path: "/comparison", icon: Activity },
+    ],
+  },
+  {
+    label: "MONITORING",
+    items: [
+      { label: "Feel Your Beat", path: "/feelyourbeat", icon: HeartPulse },
+      { label: "Heartbeat analysis", path: "/heartbeat", icon: Radio },
+      { label: "Movement monitor", path: "/seizure", icon: Vibrate },
+      { label: "VisionGuard", path: "/visionguard", icon: Video },
+      { label: "Simulation lab", path: "/log-input", icon: Zap },
+    ],
+  },
+  {
+    label: "CARE & SUPPORT",
+    items: [
+      { label: "MeddyBuddy", path: "/meddybuddy", icon: BrainCircuit },
+      { label: "Guidelines library", path: "/guidelines", icon: BookOpen },
+      { label: "Medication schedule", path: "/medications", icon: Pill },
+      { label: "Patient profile", path: "/profile", icon: UserRound },
+    ],
+  },
 ];
 
-// SimBridge API base used by the global Emergency Response overlay.
-// Extracted from VisionGuard.tsx so Call / Alert / Location work app-wide.
-const SIMBRIDGE_API = "http://10.84.224.150:9090";
+const pageMeta: Record<string, { title: string; description: string; eyebrow: string }> = {
+  "/dashboard": { title: "Health overview", description: "A clear view of the latest demo readings, activity and care tasks.", eyebrow: "YOUR WORKSPACE" },
+  "/trends": { title: "Trends & insights", description: "Explore sample health patterns over time.", eyebrow: "ANALYTICS" },
+  "/history": { title: "Care plan history", description: "Review previously generated demonstration care plans.", eyebrow: "CARE RECORDS" },
+  "/comparison": { title: "Plan comparison", description: "Compare two sample care-plan snapshots side by side.", eyebrow: "CARE RECORDS" },
+  "/feelyourbeat": { title: "Feel Your Beat", description: "An interactive pulse and vital-sign demonstration.", eyebrow: "BIOMETRIC MONITORING" },
+  "/heartbeat": { title: "Heartbeat analysis", description: "Explore a simulated cardiac telemetry session.", eyebrow: "BIOMETRIC MONITORING" },
+  "/seizure": { title: "Movement monitor", description: "See how vibration-event monitoring is represented in CARDIA.", eyebrow: "MOVEMENT MONITORING" },
+  "/visionguard": { title: "VisionGuard", description: "Explore the fall-detection workflow with a simulated camera feed.", eyebrow: "COMPUTER VISION" },
+  "/log-input": { title: "Simulation lab", description: "Create sample observations and run the prototype risk workflow.", eyebrow: "DEMO CONTROLS" },
+  "/meddybuddy": { title: "MeddyBuddy", description: "Explore CARDIA's signal intelligence experience with sample data.", eyebrow: "INTELLIGENCE" },
+  "/guidelines": { title: "Guidelines library", description: "Browse reference information used to explain the prototype workflows.", eyebrow: "KNOWLEDGE" },
+  "/medications": { title: "Medication schedule", description: "Manage a local demonstration schedule and reminder states.", eyebrow: "CARE SUPPORT" },
+  "/profile": { title: "Patient profile", description: "Configure a sample profile for the demonstration experience.", eyebrow: "CARE SUPPORT" },
+  "/settings": { title: "Preferences & safety", description: "Adjust the prototype experience and understand its limitations.", eyebrow: "PREFERENCES" },
+};
 
-interface AppLayoutProps {
-  children: React.ReactNode;
-}
-
-export function AppLayout({ children }: AppLayoutProps) {
+export function AppLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isOffline] = useState(false);
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const meta = pageMeta[location.pathname] ?? { title: "CARDIA workspace", description: "Prototype monitoring and care intelligence.", eyebrow: "WORKSPACE" };
 
-  // ---------------------------------------------------------------------
-  // Global Emergency Response state (moved from VisionGuard.tsx)
-  // ---------------------------------------------------------------------
-  const [showSmsModal, setShowSmsModal] = useState(false);
-  const [smsRecipients, setSmsRecipients] = useState<string>("");
-  const [smsMessage, setSmsMessage] = useState<string>(
-    "Emergency: Assistance required at [Location]."
-  );
-  const [emergencyAction, setEmergencyAction] = useState<"call" | "alert" | "location">("call");
-  const [isSending, setIsSending] = useState(false);
-
-  // Emergency Response Functions (unchanged logic from VisionGuard.tsx)
-  const makeEmergencyCall = async () => {
-    try {
-      console.log("Attempting to make call to:", SIMBRIDGE_API + "/make-call");
-      const response = await fetch(SIMBRIDGE_API + "/make-call", {
-        method: "POST",
-        mode: "cors",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ number: "6385585685" }),
-      });
-
-      const data = await response.text();
-      console.log("Call response:", response.status, data);
-
-      if (response.ok) {
-        alert("✅ Emergency call initiated to Care Taker");
-      } else {
-        alert(`❌ Failed to initiate emergency call: ${response.status} - ${data}`);
-      }
-    } catch (error) {
-      console.error("Error making emergency call:", error);
-      alert(
-        `❌ Error making emergency call: ${
-          error instanceof Error ? error.message : "Unknown error"
-        }`
-      );
-    }
-  };
-
-  const sendBulkSMS = async (numbers: string[], message: string) => {
-    const results = [];
-    for (const number of numbers) {
-      try {
-        console.log(`Sending SMS to ${number}`);
-        const response = await fetch(SIMBRIDGE_API + "/send-sms", {
-          method: "POST",
-          mode: "cors",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            number: number.trim(),
-            message: message,
-          }),
-        });
-
-        const data = await response.text();
-        results.push({
-          number,
-          success: response.ok,
-          status: response.status,
-          data: data,
-        });
-
-        // Small delay to avoid rate limiting
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-      } catch (error) {
-        results.push({
-          number,
-          success: false,
-          error: error instanceof Error ? error.message : "Unknown error",
-        });
-      }
-    }
-
-    return results;
-  };
-
-  const sendLocationAlert = async () => {
-    const numbers = smsRecipients
-      .split(",")
-      .map((num) => num.trim())
-      .filter((num) => num);
-    if (numbers.length === 0) {
-      alert("Please enter at least one phone number");
-      return;
-    }
-
-    let locationMessage = "Location unavailable";
-    try {
-      if (navigator.geolocation) {
-        const position = await new Promise<GeolocationPosition>(
-          (resolve, reject) => {
-            navigator.geolocation.getCurrentPosition(resolve, reject, {
-              enableHighAccuracy: true,
-              timeout: 5000,
-              maximumAge: 0,
-            });
-          }
-        );
-
-        locationMessage = `Current Location: https://maps.google.com/?q=${position.coords.latitude},${position.coords.longitude}`;
-      }
-    } catch (error) {
-      console.log("Geolocation error:", error);
-      locationMessage =
-        "Current Location: 123 Main St, Care Facility. Coordinates: 40.7128° N, 74.0060° W";
-    }
-
-    const message = `${smsMessage}\n\n📍 ${locationMessage}`;
-
-    setIsSending(true);
-    const results = await sendBulkSMS(numbers, message);
-    setIsSending(false);
-
-    const successCount = results.filter((r) => r.success).length;
-    const failedCount = results.filter((r) => !r.success).length;
-
-    if (failedCount === 0) {
-      alert(`✅ Location alerts sent successfully to ${successCount} recipient(s)`);
-    } else {
-      alert(
-        `⚠️ Sent to ${successCount}/${numbers.length} recipients. ${failedCount} failed. Check console for details.`
-      );
-      console.log("SMS Results:", results);
-    }
-
-    setShowSmsModal(false);
-  };
-
-  const sendAlertToCaregivers = async () => {
-    const numbers = smsRecipients
-      .split(",")
-      .map((num) => num.trim())
-      .filter((num) => num);
-    if (numbers.length === 0) {
-      alert("Please enter at least one phone number");
-      return;
-    }
-
-    const alertMessage = `${smsMessage}\n\n🚨 EMERGENCY: Immediate assistance required.`;
-
-    setIsSending(true);
-    const results = await sendBulkSMS(numbers, alertMessage);
-    setIsSending(false);
-
-    const successCount = results.filter((r) => r.success).length;
-    const failedCount = results.filter((r) => !r.success).length;
-
-    if (failedCount === 0) {
-      alert(`✅ Alerts sent successfully to ${successCount} caregiver(s)`);
-    } else {
-      alert(
-        `⚠️ Sent to ${successCount}/${numbers.length} recipients. ${failedCount} failed. Check console for details.`
-      );
-      console.log("Alert Results:", results);
-    }
-
-    setShowSmsModal(false);
-  };
-
-  const handleEmergencyAction = async (action: "call" | "alert" | "location") => {
-    setEmergencyAction(action);
-
-    if (action === "call") {
-      await makeEmergencyCall();
-    } else {
-      setShowSmsModal(true);
-    }
-  };
-  // ---------------------------------------------------------------------
+  useEffect(() => setMobileOpen(false), [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary/20">
-      {/* Animated Background Gradient */}
-      <div className="fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-1/2 -left-1/2 w-full h-full bg-gradient-to-br from-primary/5 via-transparent to-transparent rounded-full blur-3xl animate-pulse-slow opacity-50" />
-        <div className="absolute -bottom-1/2 -right-1/2 w-full h-full bg-gradient-to-tl from-purple-500/5 via-transparent to-transparent rounded-full blur-3xl animate-pulse-slow opacity-50" style={{ animationDelay: '1s' }} />
-      </div>
-
-      {/* Top Bar with Glassmorphism */}
-      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl bg-background/80 border-b border-border/50 shadow-lg shadow-black/5">
-        <div className="flex h-16 items-center justify-between px-4 lg:px-6">
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden hover:bg-secondary/80 transition-all duration-300 hover:scale-105"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-            >
-              {sidebarOpen ? (
-                <X className="h-5 w-5 transition-transform duration-300 rotate-90" />
-              ) : (
-                <Menu className="h-5 w-5 transition-transform duration-300" />
-              )}
-            </Button>
-            <Link to="/" className="flex items-center gap-3 group">
-              <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 via-pink-500 to-purple-600 shadow-lg shadow-primary/25 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:shadow-xl group-hover:shadow-primary/40">
-                <Heart className="h-5 w-5 text-white animate-pulse-soft" />
-                <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/20 to-transparent" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-primary via-purple-500 to-pink-500 bg-clip-text text-transparent">
-                  CARDIA
-                </span>
-                <span className="text-[10px] text-muted-foreground font-medium -mt-1">
-                  Health Intelligence
-                </span>
-              </div>
-            </Link>
+    <div className="min-h-screen bg-[#f5f8fb] text-slate-900 dark:bg-[#09131f] dark:text-slate-100">
+      {mobileOpen && <button aria-label="Close navigation" className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileOpen(false)} />}
+      <aside className={cn(
+        "fixed inset-y-0 left-0 z-50 flex w-[278px] flex-col border-r border-slate-200/80 bg-white/95 shadow-[12px_0_40px_rgba(15,23,42,.04)] backdrop-blur-xl transition-transform dark:border-white/10 dark:bg-[#0d1a29]/95 lg:translate-x-0",
+        mobileOpen ? "translate-x-0" : "-translate-x-full"
+      )}>
+        <div className="flex h-[78px] items-center gap-3 border-b border-slate-100 px-6 dark:border-white/10">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-700 text-white shadow-lg shadow-blue-600/20">
+            <HeartPulse className="h-5 w-5" strokeWidth={2.4} />
           </div>
-
-          <div className="flex items-center gap-3">
-            {/* Notifications */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative hover:bg-secondary/80 transition-all duration-300 hover:scale-105"
-            >
-              <Bell className="h-5 w-5" />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500 border-2 border-background animate-pulse" />
-            </Button>
-
-            {/* Offline/Online Badge with Animation */}
-            <div
-              className={cn(
-                "flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-500 shadow-sm",
-                isOffline
-                  ? "bg-gradient-to-r from-orange-500/10 to-red-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20"
-                  : "bg-gradient-to-r from-emerald-500/10 to-green-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-              )}
-            >
-              {isOffline ? (
-                <>
-                  <WifiOff className="h-3.5 w-3.5 animate-pulse" />
-                  <span>Offline</span>
-                </>
-              ) : (
-                <>
-                  <Wifi className="h-3.5 w-3.5" />
-                  <span>Online</span>
-                  <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                </>
-              )}
-            </div>
-
-            {/* Language Selector */}
-            <Select defaultValue="en">
-              <SelectTrigger className="w-[110px] h-9 text-xs border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-sm">
-                <Globe className="h-3.5 w-3.5 mr-1.5" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="en">English</SelectItem>
-                <SelectItem value="es">Español</SelectItem>
-                <SelectItem value="fr">Français</SelectItem>
-                <SelectItem value="hi">हिंदी</SelectItem>
-              </SelectContent>
-            </Select>
-
-            {/* Theme Toggle */}
-            <ThemeToggle />
-
-            {/* User Profile with Status */}
-            <div className="flex items-center gap-2.5 rounded-full bg-gradient-to-r from-secondary to-secondary/50 px-3 py-1.5 border border-border/50 hover:border-primary/50 transition-all duration-300 cursor-pointer hover:shadow-md group">
-              <div className="relative">
-                <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform duration-300">
-                  <User className="h-4 w-4 text-white" />
-                </div>
-                <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 border-2 border-background animate-pulse-soft" />
-              </div>
-              <span className="text-sm font-medium hidden sm:inline">Divakar Ejlan</span>
-            </div>
+          <div className="min-w-0">
+            <div className="text-[19px] font-black tracking-[.16em] text-slate-900 dark:text-white">CARDIA</div>
+            <div className="text-[10px] font-semibold tracking-[.18em] text-slate-400">HEALTH INTELLIGENCE</div>
           </div>
+          <button className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X className="h-5 w-5" /></button>
         </div>
-      </header>
 
-      {/* Enhanced Sidebar */}
-      <aside
-        className={cn(
-          "fixed left-0 top-16 bottom-0 z-40 w-72 border-r border-border/50 backdrop-blur-xl bg-card/95 shadow-2xl shadow-black/10 transition-all duration-500 ease-in-out lg:translate-x-0",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        )}
-      >
-        {/* Sidebar Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-purple-500/5 pointer-events-none" />
-        
-        <nav className="relative flex flex-col gap-1.5 p-4 overflow-y-auto h-[calc(100vh-12rem)]">
-          {navigation.map((item, index) => {
-            const isActive = location.pathname === item.href;
-            return (
-              <Link
-                key={item.name}
-                to={item.href}
-                onClick={() => setSidebarOpen(false)}
-                onMouseEnter={() => setHoveredItem(item.name)}
-                onMouseLeave={() => setHoveredItem(null)}
-                className={cn(
-                  "group relative flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-medium transition-all duration-300",
-                  "hover:translate-x-1",
-                  isActive
-                    ? "bg-gradient-to-r from-primary to-primary/90 text-primary-foreground shadow-lg shadow-primary/25 scale-[1.02]"
-                    : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground hover:shadow-md"
-                )}
-                style={{
-                  animationDelay: `${index * 50}ms`,
-                  animation: sidebarOpen ? 'slideInLeft 0.3s ease-out forwards' : 'none'
-                }}
-              >
-                {/* Active Indicator */}
-                {isActive && (
-                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-white rounded-r-full shadow-lg animate-pulse-soft" />
-                )}
-                
-                {/* Icon with Animation */}
-                <div className={cn(
-                  "transition-all duration-300",
-                  isActive ? "scale-110" : "group-hover:scale-110"
-                )}>
-                  <item.icon className={cn(
-                    "h-5 w-5 transition-all duration-300",
-                    isActive && "drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"
-                  )} />
-                </div>
-                
-                <span className="flex-1">{item.name}</span>
-                
-                {/* Hover Arrow */}
-                <ChevronRight className={cn(
-                  "h-4 w-4 transition-all duration-300",
-                  hoveredItem === item.name || isActive 
-                    ? "opacity-100 translate-x-0" 
-                    : "opacity-0 -translate-x-2"
-                )} />
+        <div className="mx-4 mt-5 rounded-2xl border border-cyan-100 bg-gradient-to-br from-cyan-50 to-blue-50 p-3 dark:border-cyan-400/15 dark:from-cyan-400/10 dark:to-blue-500/10">
+          <div className="flex items-center gap-2 text-xs font-bold text-cyan-800 dark:text-cyan-200"><span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,.12)]" /> PROTOTYPE ENVIRONMENT</div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">Synthetic data is active. No medical device or AI service is connected.</p>
+        </div>
 
-                {/* Gradient Overlay on Hover */}
-                {!isActive && (
-                  <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary/0 via-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-                )}
-              </Link>
-            );
-          })}
+        <nav className="mt-6 flex-1 space-y-6 overflow-y-auto px-3 pb-5">
+          {groups.map((group) => (
+            <section key={group.label}>
+              <p className="mb-2 px-3 text-[10px] font-extrabold tracking-[.18em] text-slate-400">{group.label}</p>
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const active = location.pathname === item.path;
+                  const Icon = item.icon;
+                  return (
+                    <Link key={item.path} to={item.path} className={cn(
+                      "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all",
+                      active
+                        ? "bg-slate-900 text-white shadow-md shadow-slate-900/10 dark:bg-cyan-500 dark:text-slate-950"
+                        : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white"
+                    )}>
+                      <Icon className={cn("h-[17px] w-[17px]", active ? "text-cyan-300 dark:text-slate-950" : "text-slate-400 group-hover:text-cyan-600")} />
+                      <span className="flex-1">{item.label}</span>
+                      {active && <ChevronRight className="h-4 w-4 opacity-70" />}
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </nav>
 
-        {/* Enhanced Safety Disclaimer */}
-        <div className="absolute bottom-4 left-4 right-4">
-          <div className="relative rounded-xl bg-gradient-to-br from-secondary/80 to-secondary/40 backdrop-blur-sm p-4 border border-border/50 shadow-lg overflow-hidden group hover:shadow-xl transition-all duration-300">
-            {/* Animated Border Glow */}
-            <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary/20 via-purple-500/20 to-pink-500/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-xl" />
-            
-            <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-red-500/20 to-pink-500/20 border border-red-500/30">
-                  <span className="text-sm">⚕️</span>
-                </div>
-                <p className="font-semibold text-foreground text-sm">Medical Disclaimer</p>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                CARDIA is for informational purposes only. Always consult your healthcare provider for medical advice.
-              </p>
-            </div>
-          </div>
+        <div className="border-t border-slate-100 p-4 dark:border-white/10">
+          <Link to="/settings" className="flex items-center gap-3 rounded-xl p-2 text-xs text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-white/5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 dark:bg-white/10"><Settings2 className="h-4 w-4" /></div>
+            <div className="flex-1"><div className="font-semibold text-slate-700 dark:text-slate-200">Workspace settings</div><div className="mt-0.5 text-[10px]">Prototype preferences</div></div>
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
         </div>
       </aside>
 
-      {/* Enhanced Mobile Overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-md lg:hidden animate-fadeIn"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Main Content with Smooth Transition */}
-      <main className="pt-16 lg:pl-72 transition-all duration-300">
-        <div className="p-6 lg:p-8 animate-fadeIn">{children}</div>
-      </main>
-
-      {/* ------------------------------------------------------------- */}
-      {/* Global Emergency Response Overlay (extracted from VisionGuard) */}
-      {/* Floats above every page so Call / Alert / Location are always */}
-      {/* one tap away, regardless of which feature screen is active.   */}
-      {/* ------------------------------------------------------------- */}
-      <div className="fixed bottom-4 right-4 z-40 w-[min(92vw,26rem)] lg:left-auto">
-        <div className="bg-gradient-to-br from-gray-900 via-gray-900 to-black rounded-xl border border-red-900/40 shadow-2xl p-5">
-          <div className="flex items-center space-x-3 mb-4">
-            <div className="p-2.5 bg-gradient-to-br from-red-500 to-red-600 rounded-xl shadow-lg">
-              <AlertTriangle className="w-5 h-5 text-white" />
+      <div className="min-h-screen lg:pl-[278px]">
+        <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between border-b border-slate-200/70 bg-white/85 px-4 backdrop-blur-xl dark:border-white/10 dark:bg-[#0b1725]/85 sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <button aria-label="Open navigation" onClick={() => setMobileOpen(true)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 lg:hidden"><Menu className="h-5 w-5" /></button>
+            <div className="hidden sm:block">
+              <div className="text-[10px] font-bold tracking-[.18em] text-slate-400">{meta.eyebrow}</div>
+              <div className="mt-0.5 text-sm font-bold text-slate-800 dark:text-slate-100">{meta.title}</div>
             </div>
-            <div>
-              <h3 className="font-bold text-white leading-tight">Emergency Response</h3>
-              <p className="text-xs text-gray-400">Immediate action protocols</p>
-            </div>
+            <div className="sm:hidden text-sm font-bold">CARDIA <span className="font-normal text-slate-400">/ {meta.title}</span></div>
           </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              onClick={() => handleEmergencyAction("call")}
-              className="px-3 py-2.5 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 rounded-lg text-white text-xs font-medium flex flex-col items-center justify-center gap-1 transition-all shadow-md hover:shadow-lg"
-            >
-              <Phone className="w-4 h-4" />
-              <span>Call Care Taker</span>
-            </button>
-
-            <button
-              onClick={() => handleEmergencyAction("alert")}
-              className="px-3 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 rounded-lg text-white text-xs font-medium flex flex-col items-center justify-center gap-1 transition-all shadow-md hover:shadow-lg"
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>Alert Caregivers</span>
-            </button>
-
-            <button
-              onClick={() => handleEmergencyAction("location")}
-              className="px-3 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 rounded-lg text-white text-xs font-medium flex flex-col items-center justify-center gap-1 transition-all shadow-md hover:shadow-lg"
-            >
-              <Navigation className="w-4 h-4" />
-              <span>Share Location</span>
-            </button>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="hidden items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Demo data active</div>
+            <ThemeToggle />
+            <Link to="/settings" aria-label="Preferences" className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"><CircleHelp className="h-4 w-4" /></Link>
           </div>
-        </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1600px] px-4 py-7 sm:px-7 lg:px-9 lg:py-9">
+          <div className="mb-7">
+            <div className="mb-2 flex items-center gap-2 text-[10px] font-bold tracking-[.2em] text-cyan-700 dark:text-cyan-300"><Sparkles className="h-3.5 w-3.5" /> {meta.eyebrow}</div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-[30px]">{meta.title}</h1>
+            <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">{meta.description}</p>
+          </div>
+          {children}
+          <footer className="mt-12 flex flex-col gap-3 border-t border-slate-200/80 pt-5 text-[11px] text-slate-400 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+            <span>© {new Date().getFullYear()} CARDIA · Clinical Assessment, Reporting and Diagnostic Intelligent Agent</span>
+            <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" /> Prototype only · Not for clinical decisions</span>
+          </footer>
+        </main>
       </div>
-
-      {/* SMS / Location Modal (shared by Alert Caregivers & Share Location) */}
-      {showSmsModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-md w-full shadow-2xl border border-gray-200 dark:border-gray-700">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">
-                  {emergencyAction === "location" ? "Share Location" : "Alert Caregivers"}
-                </h3>
-                <button
-                  onClick={() => setShowSmsModal(false)}
-                  className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
-                >
-                  <XCircle className="w-5 h-5 text-gray-500" />
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Phone Numbers <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={smsRecipients}
-                    onChange={(e) => setSmsRecipients(e.target.value)}
-                    placeholder="+1234567890, +0987654321"
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                  />
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Enter multiple numbers separated by commas
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Message
-                  </label>
-                  <textarea
-                    value={smsMessage}
-                    onChange={(e) => setSmsMessage(e.target.value)}
-                    rows={4}
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
-                  <p className="text-sm text-blue-700 dark:text-blue-300 flex items-start">
-                    <Info className="w-4 h-4 mr-2 mt-0.5 flex-shrink-0" />
-                    <span>
-                      {emergencyAction === "location"
-                        ? "Location data will be attached to the message automatically."
-                        : "This will send an emergency alert to all specified caregivers."}
-                    </span>
-                  </p>
-                </div>
-
-                <div className="flex space-x-3">
-                  <button
-                    onClick={
-                      emergencyAction === "location"
-                        ? sendLocationAlert
-                        : sendAlertToCaregivers
-                    }
-                    disabled={isSending}
-                    className="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 disabled:opacity-60 text-white rounded-lg font-medium transition-all"
-                  >
-                    {isSending ? "Sending..." : "Send"}
-                  </button>
-                  <button
-                    onClick={() => setShowSmsModal(false)}
-                    className="flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white rounded-lg font-medium transition-all"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <style>{`
-        @keyframes slideInLeft {
-          from {
-            opacity: 0;
-            transform: translateX(-20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateX(0);
-          }
-        }
-
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-          }
-          to {
-            opacity: 1;
-          }
-        }
-
-        @keyframes pulse-slow {
-          0%, 100% {
-            opacity: 0.5;
-            transform: scale(1);
-          }
-          50% {
-            opacity: 0.8;
-            transform: scale(1.05);
-          }
-        }
-
-        .animate-pulse-slow {
-          animation: pulse-slow 4s ease-in-out infinite;
-        }
-
-        .animate-pulse-soft {
-          animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        }
-
-        .animate-fadeIn {
-          animation: fadeIn 0.3s ease-out forwards;
-        }
-      `}</style>
     </div>
   );
-};
+}

@@ -40,7 +40,6 @@ import AlertPanel from "@/components/heartbeat/AlertPanel";
 import DataExport from "@/components/heartbeat/DataExport";
 
 /* ================= CONFIG ================= */
-const VITALS_API = "http://192.168.1.123/vitals";
 
 // Enhanced mock data with realistic rhythms
 const SAFE_MOCK_VITALS_BASE = {
@@ -89,163 +88,38 @@ export default function HeartbeatAnalysis() {
     setTimeout(() => setIsLoading(false), 800);
   }, []);
 
-  // Real-time fetch loop with improved fallback
+  // Local deterministic demo stream. No sensor endpoint is contacted.
   useEffect(() => {
-    let isMounted = true;
-    
-    const fetchData = async () => {
-      try {
-        const res = await fetch(VITALS_API, { 
-          cache: "no-store",
-          headers: {
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache'
-          }
-        });
-        
-        if (!res.ok) throw new Error(`API Error: ${res.status}`);
-
-        const json = await res.json();
-        
-        if (!isMounted) return;
-        
-        setRawJson(json);
-
-        if (json.status === "NO_HAND") {
-          // No hand detected - use rhythmic simulation
-          setSensorConnected(false);
-          setSimulatedMode(true);
-          
-          const simulatedBpm = HEARTBEAT_PATTERN[patternIndexRef.current % HEARTBEAT_PATTERN.length];
-          patternIndexRef.current = (patternIndexRef.current + 1) % HEARTBEAT_PATTERN.length;
-                    
-          const round2 = (v: number) => Number(v.toFixed(2));
-
-          const newVitals = {
-            bpm: simulatedBpm,
-            spo2: round2(97 + Math.random() * 1.5),
-            respiration: round2(15 + Math.random() * 2),
-            pulse_strength: round2(78 + Math.random() * 4),
-            stress_index: round2(25 + Math.random() * 10),
-            temperature: round2(36.5 + Math.random() * 0.3),
-            battery: round2(85 + Math.random() * 3),
-          };
-
-          
-          const newData = [...heartbeatData.slice(1)];
-          newData.push({
-            time: heartbeatData[heartbeatData.length - 1]?.time + 1 || 0,
-            bpm: simulatedBpm,
-            spo2: newVitals.spo2,
-            stress: newVitals.stress_index,
-          });
-          
-          if (isMounted) {
-            setHeartbeatData(newData);
-            setCurrentVitals(newVitals);
-            setAlertState("normal");
-            setTimeAboveThreshold(0);
-          }
-          return;
-        }
-
-        if (json.status === "LIVE") {
-          // Live sensor data
-          setSensorConnected(true);
-          setSimulatedMode(false);
-          
-        const round2 = (v: number, fallback: number) =>
-          typeof v === "number" ? Number(v.toFixed(2)) : fallback;
-
-        const newVitals = {
-          bpm: typeof json.bpm === "number" ? json.bpm : 72,
-          spo2: round2(json.spo2, 98),
-          respiration: round2(json.respiration, 15),
-          pulse_strength: round2(json.pulse_strength, 80),
-          stress_index: round2(json.stress_index, 25),
-          temperature: round2(json.temperature, 36.5),
-          battery: round2(json.battery, 87),
-        };
-
-          
-          setCurrentVitals(newVitals);
-          
-          // Update chart data
-          const newData = [...heartbeatData.slice(1)];
-          newData.push({
-            time: heartbeatData[heartbeatData.length - 1]?.time + 1 || 0,
-            bpm: newVitals.bpm,
-            spo2: newVitals.spo2,
-            stress: newVitals.stress_index,
-          });
-          
-          if (isMounted) {
-            setHeartbeatData(newData);
-
-            // Alert logic
-            if (newVitals.bpm > 110) {
-              setAlertState("critical");
-              setTimeAboveThreshold(t => t + 1);
-            } else if (newVitals.bpm > 90) {
-              setAlertState("warning");
-              setTimeAboveThreshold(t => t + 1);
-            } else {
-              setAlertState("normal");
-              setTimeAboveThreshold(0);
-            }
-          }
-        }
-      } catch (error) {
-        // Enhanced fallback with rhythmic data
-        if (!isMounted) return;
-        
-        console.log("Fallback to simulated data:", error);
-        setSensorConnected(false);
-        setSimulatedMode(true);
-        setRawJson({ 
-          mode: "SAFE_SIMULATION",
-          timestamp: new Date().toISOString(),
-          message: "Using rhythmic simulation data"
-        });
-        
-        const simulatedBpm = HEARTBEAT_PATTERN[patternIndexRef.current % HEARTBEAT_PATTERN.length];
-        patternIndexRef.current = (patternIndexRef.current + 1) % HEARTBEAT_PATTERN.length;
-        
-        const newVitals = {
-          bpm: simulatedBpm,
-          spo2: 97 + Math.random() * 1.5,
-          respiration: 15 + Math.random() * 2,
-          pulse_strength: 78 + Math.random() * 4,
-          stress_index: 25 + Math.random() * 10,
-          temperature: 36.5 + Math.random() * 0.3,
-          battery: 85 + Math.random() * 3,
-        };
-        
-        const newData = [...heartbeatData.slice(1)];
-        newData.push({
-          time: heartbeatData[heartbeatData.length - 1]?.time + 1 || 0,
-          bpm: simulatedBpm,
-          spo2: newVitals.spo2,
-          stress: newVitals.stress_index,
-        });
-        
-        setHeartbeatData(newData);
-        setCurrentVitals(newVitals);
-        setAlertState("normal");
-        setTimeAboveThreshold(0);
-      }
+    const updateSyntheticVitals = () => {
+      const bpm = HEARTBEAT_PATTERN[patternIndexRef.current % HEARTBEAT_PATTERN.length];
+      patternIndexRef.current = (patternIndexRef.current + 1) % HEARTBEAT_PATTERN.length;
+      const tick = patternIndexRef.current;
+      const vitals = {
+        bpm,
+        spo2: 97 + (tick % 2),
+        respiration: 14 + (tick % 3),
+        pulse_strength: 78 + (tick % 7),
+        stress_index: 24 + (tick % 9),
+        temperature: 36.5,
+        battery: 87,
+      };
+      setSensorConnected(false);
+      setSimulatedMode(true);
+      setCurrentVitals(vitals);
+      setRawJson({ mode: "LOCAL_SYNTHETIC_DEMO", timestamp: new Date().toISOString(), message: "Generated in this browser; no sensor connected." });
+      setAlertState("normal");
+      setTimeAboveThreshold(0);
+      setHeartbeatData(previous => [
+        ...previous.slice(-59),
+        { time: (previous[previous.length - 1]?.time ?? 0) + 1, bpm, spo2: vitals.spo2, stress: vitals.stress_index },
+      ]);
+      setIsLoading(false);
     };
 
-    const interval = setInterval(fetchData, 1000);
-    
-    // Initial fetch
-    fetchData();
-
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, [heartbeatData]);
+    updateSyntheticVitals();
+    const interval = window.setInterval(updateSyntheticVitals, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   // Export functionality
   const handleExport = (format: 'json' | 'csv' | 'pdf' = 'json') => {

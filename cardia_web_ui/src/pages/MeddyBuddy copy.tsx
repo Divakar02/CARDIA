@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Stethoscope } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { API_BASE_URL } from "@/config/api";
 
 type Message = {
   role: "user" | "assistant";
@@ -37,24 +36,12 @@ export default function MeddyBuddy() {
     setInput("");
     setLoading(true);
 
-    try {
-      const res = await fetch(API_BASE_URL + "/virtual-doctor/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: userMsg.content, // ✅ THIS IS THE FIX
-        }),
-      });
-
-      const data = await res.json();
-
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: data.reply },
-      ]);
-    } finally {
+    // Archived alternate UI: keep its chat interaction local and non-diagnostic.
+    const reply = "This archived prototype has no connected AI or clinical service. I can demonstrate the chat interface, but I cannot assess symptoms or provide medical advice. If you have a health concern, contact a qualified healthcare professional.";
+    window.setTimeout(() => {
+      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
       setLoading(false);
-    }
+    }, 350);
   };
 
   return (

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ import {
   Database,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { resetDemoState } from "@/lib/demoData";
 
 export default function Settings() {
   const { toast } = useToast();
@@ -34,7 +35,28 @@ export default function Settings() {
   const [highContrast, setHighContrast] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${fontSize[0]}px`;
+    document.documentElement.classList.toggle("cardia-high-contrast", highContrast);
+    document.documentElement.classList.toggle("cardia-reduce-motion", reduceMotion);
+    try { localStorage.setItem("cardia-ui-preferences", JSON.stringify({ language, fontSize, highContrast, reduceMotion })); } catch {}
+  }, [language, fontSize, highContrast, reduceMotion]);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("cardia-ui-preferences");
+      if (saved) {
+        const p = JSON.parse(saved);
+        if (typeof p.language === "string") setLanguage(p.language);
+        if (Array.isArray(p.fontSize)) setFontSize(p.fontSize);
+        if (typeof p.highContrast === "boolean") setHighContrast(p.highContrast);
+        if (typeof p.reduceMotion === "boolean") setReduceMotion(p.reduceMotion);
+      }
+    } catch {}
+  }, []);
+
   const resetDemoData = () => {
+    resetDemoState();
     toast({
       title: "Demo Data Reset",
       description: "All mock data has been reset to default values.",
@@ -43,17 +65,17 @@ export default function Settings() {
 
   return (
     <AppLayout>
-      <div className="space-y-6 animate-fade-in max-w-3xl mx-auto">
+      <div className="mx-auto max-w-5xl space-y-6 animate-fade-in">
         {/* Header */}
         <div>
           <h1 className="text-3xl font-bold">Settings & Safety</h1>
           <p className="text-muted-foreground">
-            Configure accessibility, privacy, and system preferences
+            Configure this browser-based prototype, accessibility preferences and demo data.
           </p>
         </div>
 
         {/* Language */}
-        <Card className="shadow-card">
+        <Card className="border-slate-200/70 shadow-sm dark:border-white/10">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <Globe className="w-5 h-5 text-primary" />
@@ -77,7 +99,7 @@ export default function Settings() {
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                CARDIA supports multilingual care plan recommendations
+                Language selection is saved locally; translations are not enabled in this prototype yet.
               </p>
             </div>
           </CardContent>
@@ -194,9 +216,9 @@ export default function Settings() {
                 <WifiOff className="w-6 h-6 text-success" />
               </div>
               <div className="flex-1">
-                <p className="font-medium">Offline Mode Ready</p>
+                <p className="font-medium">Browser demo available offline after the page is cached</p>
                 <p className="text-sm text-muted-foreground">
-                  Core features work without internet connection
+                  No sensor, AI, messaging or emergency integration is connected in this deployment.
                 </p>
               </div>
             </div>
@@ -205,9 +227,9 @@ export default function Settings() {
               <p className="font-medium">Available Offline:</p>
               <ul className="space-y-1 text-muted-foreground pl-4">
                 <li>✓ View cached care plans and trends</li>
-                <li>✓ Log health data (syncs when online)</li>
-                <li>✓ Real-time heartbeat monitoring</li>
-                <li>✓ GSM-based emergency alerts</li>
+                <li>✓ Create fictional sample scenarios</li>
+                <li>✓ Explore simulated heartbeat visualisations</li>
+                <li>✓ Review sample care-plan records</li>
               </ul>
             </div>
           </CardContent>

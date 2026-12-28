@@ -24,7 +24,6 @@ type HistoryEntry = SeizureStatus & {
 /* =========================
    Config
 ========================= */
-const ESP32_API_URL = "http://cardia.local/seizure_api/status";
 
 /* =========================
    Component
@@ -39,33 +38,15 @@ export default function SeizureDetector() {
   const lastTimestampRef = useRef<number | null>(null);
 
   const fetchStatus = async () => {
-    try {
-      const res = await fetch(ESP32_API_URL);
-      const data: SeizureStatus = await res.json();
-
-      setCurrent(data);
-      setLastUpdated(Date.now());
-      setError(false);
-
-      // ----- History collection -----
-      if (lastTimestampRef.current !== data.timestamp_sec) {
-        lastTimestampRef.current = data.timestamp_sec;
-
-        const dateKey = new Date().toISOString().slice(0, 10);
-
-        const entry: HistoryEntry = {
-          ...data,
-          client_time: new Date().toLocaleTimeString(),
-        };
-
-        setHistory((prev) => ({
-          ...prev,
-          [dateKey]: [entry, ...(prev[dateKey] || [])],
-        }));
-      }
-    } catch {
-      setError(true);
+    const tick = Math.floor(Date.now() / 5000);
+    const demo: SeizureStatus = { device_id: "CARDIA-DEMO-01", event: tick % 19 === 0 ? "seizure_detected_suppressed" : "normal_activity", vibration_hits: 2 + (tick % 5), severity: tick % 19 === 0 ? "high" : "low", action_required: false, timestamp_sec: tick };
+    setCurrent(demo); setLastUpdated(Date.now()); setError(false);
+    if (lastTimestampRef.current !== demo.timestamp_sec) {
+      lastTimestampRef.current = demo.timestamp_sec;
+      const dateKey = new Date().toISOString().slice(0, 10);
+      setHistory(prev => ({ ...prev, [dateKey]: [{ ...demo, client_time: new Date().toLocaleTimeString() }, ...(prev[dateKey] || [])].slice(0, 30) }));
     }
+    return;
   };
 
   useEffect(() => {
@@ -85,7 +66,7 @@ export default function SeizureDetector() {
     }
 
     if (current.event === "seizure_detected_suppressed") {
-      return <Badge variant="outline">Seizure Ongoing</Badge>;
+      return <Badge variant="outline">Demo event pattern</Badge>;
     }
 
     return <Badge className="bg-green-600 text-white">Normal</Badge>;
@@ -94,13 +75,16 @@ export default function SeizureDetector() {
   return (
     <AppLayout>
       <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
+          <strong>Prototype simulation:</strong> all vibration readings and event patterns on this page are generated locally. No ESP32 device is connected, and this page must not be used to detect, diagnose or respond to seizures.
+        </div>
 
         {/* Header */}
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-3xl font-bold">Live Seizure Monitor</h1>
             <p className="text-sm text-muted-foreground">
-              Real-time ESP32 telemetry with local history
+              Interactive synthetic vibration stream · local demo history
             </p>
           </div>
 
@@ -115,10 +99,10 @@ export default function SeizureDetector() {
           <CardContent className="flex justify-between py-4">
             <div className="flex items-center gap-2">
               <Wifi className="w-5 h-5 text-primary" />
-              Device Connection
+              Demo Signal Source
             </div>
             <Badge className={error ? "bg-red-600" : "bg-blue-600"}>
-              {error ? "Disconnected" : "Connected"}
+              {error ? "Unavailable" : "Simulation active"}
             </Badge>
           </CardContent>
         </Card>
@@ -164,10 +148,10 @@ export default function SeizureDetector() {
               </div>
             </CardContent>
 
-            {current.event === "seizure_detected" && (
-              <div className="mx-6 mb-6 p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2">
+            {current.event === "seizure_detected_suppressed" && (
+              <div className="mx-6 mb-6 p-3 bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 rounded-lg flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5" />
-                Immediate caregiver attention required
+                Synthetic event pattern only — no seizure has been detected. This demo cannot assess a person.
               </div>
             )}
           </Card>
@@ -197,7 +181,7 @@ export default function SeizureDetector() {
                 <div>
                   <p className="font-medium">{h.client_time}</p>
                   <p className="text-xs text-muted-foreground">
-                    {h.event.replace("_", " ")}
+                    {h.event === "seizure_detected_suppressed" ? "Demo event pattern" : "Synthetic normal activity"}
                   </p>
                 </div>
 

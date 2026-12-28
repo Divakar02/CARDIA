@@ -230,7 +230,7 @@ const router = createBrowserRouter([
       </PageSuspense>
     ),
   },
-]);
+], { basename: import.meta.env.BASE_URL });
 
 const App = () => {
   return (
